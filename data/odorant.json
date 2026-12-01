@@ -170,6 +170,24 @@
         },
         "activity":
         {
+            "https://doi.org/10.1093/chemse/bjaf002":
+            {
+                "OR2J2":
+                {
+                    "ec50": "-3.55",
+                    "adjusted_curve_top": "4.73"
+                },
+                "OR10G4":
+                {
+                    "ec50": "-5.25",
+                    "adjusted_curve_top": "5.67"
+                },
+                "OR10G7":
+                {
+                    "ec50": "-4.18",
+                    "adjusted_curve_top": "4.91"
+                }
+            },
             "https://www.ncbi.nlm.nih.gov/labs/pmc/articles/PMC4412152/":
             {
                 "OR10H2":
@@ -1076,6 +1094,38 @@
             }
         },
         "oid": "03775fcdddfab8fc9ed169731cf0dccd"
+    },
+    "03b76f74e1ebefdac0838607aa0af308":
+    {
+        "full_name": "vanillin acetate",
+        "smiles": "COc1cc(C=O)ccc1OC(=O)C",
+        "activity":
+        {
+            "https://doi.org/10.1093/chemse/bjaf002":
+            {
+                "OR2J2":
+                {
+                    "ec50": "-3.78",
+                    "adjusted_curve_top": "4.35"
+                },
+                "OR5P3":
+                {
+                    "ec50": "-3.53",
+                    "adjusted_curve_top": "2.48"
+                },
+                "OR10G4":
+                {
+                    "ec50": "-4.76",
+                    "adjusted_curve_top": "4.88"
+                },
+                "OR10G7":
+                {
+                    "ec50": "-4.21",
+                    "adjusted_curve_top": "3.67"
+                }
+            }
+        },
+        "oid": "03b76f74e1ebefdac0838607aa0af308"
     },
     "03f03c22d1159720059f470172f84738":
     {
@@ -2608,6 +2658,34 @@
         },
         "activity":
         {
+            "https://doi.org/10.1093/chemse/bjaf002":
+            {
+                "OR2J2":
+                {
+                    "ec50": "-4.83",
+                    "adjusted_curve_top": "4.15"
+                },
+                "OR5K1":
+                {
+                    "ec50": "-5.06",
+                    "adjusted_curve_top": "2.76"
+                },
+                "OR5P3":
+                {
+                    "ec50": "-3.97",
+                    "adjusted_curve_top": "2.75"
+                },
+                "OR10G4":
+                {
+                    "ec50": "-4.69",
+                    "adjusted_curve_top": "1.16"
+                },
+                "OR10G7":
+                {
+                    "ec50": "-4.98",
+                    "adjusted_curve_top": "4.51"
+                }
+            },
             "https://www.ncbi.nlm.nih.gov/labs/pmc/articles/PMC4412152/":
             {
                 "OR10G7":
@@ -6124,6 +6202,38 @@
         },
         "oid": "208126b0b0342d3260d62543fdfa84f9"
     },
+    "20b53ab47b6908213f4fef645dfe6d28":
+    {
+        "full_name": "3,4-diethoxybenzaldehyde",
+        "smiles": "CCOc1cc(C=O)ccc1OCC",
+        "activity":
+        {
+            "https://doi.org/10.1093/chemse/bjaf002":
+            {
+                "OR2J2":
+                {
+                    "ec50": "-5.18",
+                    "adjusted_curve_top": "1.94"
+                },
+                "OR5P3":
+                {
+                    "ec50": "-5.38",
+                    "adjusted_curve_top": "1.03"
+                },
+                "OR10G4":
+                {
+                    "ec50": "-4.72",
+                    "adjusted_curve_top": "1.15"
+                },
+                "OR10G7":
+                {
+                    "ec50": "-4.93",
+                    "adjusted_curve_top": "0.81"
+                }
+            }
+        },
+        "oid": "20b53ab47b6908213f4fef645dfe6d28"
+    },
     "21115e39fe1b708b8b1d01572af518c8":
     {
         "full_name": "beta-ionone",
@@ -7361,6 +7471,33 @@
             }
         },
         "oid": "28cbfe8e2f747e431567cd45a312f039"
+    },
+    "28e4690dda61ad5a15372e1db7a205eb":
+    {
+        "full_name": "isoeugenyl phenylacetate",
+        "smiles": "CC=Cc1ccc(c(c1)OC)OC(=O)Cc1ccccc1",
+        "activity":
+        {
+            "https://doi.org/10.1093/chemse/bjaf002":
+            {
+                "OR10D3":
+                {
+                    "ec50": "-5.08",
+                    "adjusted_curve_top": "4.63"
+                },
+                "OR10G4":
+                {
+                    "ec50": "-4.36",
+                    "adjusted_curve_top": "3.21"
+                },
+                "OR10G7":
+                {
+                    "ec50": "-4.95",
+                    "adjusted_curve_top": "4.54"
+                }
+            }
+        },
+        "oid": "28e4690dda61ad5a15372e1db7a205eb"
     },
     "2935c1cf4d4eb001afcb4827a9c2b2c9":
     {
@@ -10602,6 +10739,24 @@
         },
         "activity":
         {
+            "https://doi.org/10.1093/chemse/bjaf002":
+            {
+                "OR2J2":
+                {
+                    "ec50": "-3.72",
+                    "adjusted_curve_top": "5.76"
+                },
+                "OR10G4":
+                {
+                    "ec50": "-4.63",
+                    "adjusted_curve_top": "6.13"
+                },
+                "OR10G7":
+                {
+                    "ec50": "-3.84",
+                    "adjusted_curve_top": "5.10"
+                }
+            },
             "https://www.ncbi.nlm.nih.gov/labs/pmc/articles/PMC4412152/":
             {
                 "OR10G3":
@@ -11459,6 +11614,38 @@
         },
         "oid": "4190d40ce5b841371cd6dfd1bb51c2ac"
     },
+    "41a222a36667ed009be8ff9961d594b9":
+    {
+        "full_name": "o-eugenol",
+        "smiles": "C=CCc1cccc(c1O)OC",
+        "activity":
+        {
+            "https://doi.org/10.1093/chemse/bjaf002":
+            {
+                "OR5P3":
+                {
+                    "ec50": "-4.81",
+                    "adjusted_curve_top": "0.82"
+                },
+                "OR10D3":
+                {
+                    "ec50": "-6.12",
+                    "adjusted_curve_top": "4.73"
+                },
+                "OR10G4":
+                {
+                    "ec50": "-4.85",
+                    "adjusted_curve_top": "4.87"
+                },
+                "OR10G7":
+                {
+                    "ec50": "-5.66",
+                    "adjusted_curve_top": "6.41"
+                }
+            }
+        },
+        "oid": "41a222a36667ed009be8ff9961d594b9"
+    },
     "41a5f9fb459007fe1e08d0e334b94710":
     {
         "full_name": "laitone",
@@ -11921,6 +12108,48 @@
         },
         "oid": "43d474643ba37a57ea04714b13b3b5dc"
     },
+    "43f6507c09856cc3932410b57777c4c8":
+    {
+        "full_name": "3,4-dimethoxybenzaldehyde",
+        "smiles": "COc1cc(C=O)ccc1OC",
+        "activity":
+        {
+            "https://doi.org/10.1093/chemse/bjaf002":
+            {
+                "OR2J2":
+                {
+                    "ec50": "-4.11",
+                    "adjusted_curve_top": "2.76"
+                },
+                "OR5K1":
+                {
+                    "ec50": "-4.63",
+                    "adjusted_curve_top": "2.24"
+                },
+                "OR5P3":
+                {
+                    "ec50": "-3.93",
+                    "adjusted_curve_top": "3.03"
+                },
+                "OR10D3":
+                {
+                    "ec50": "-4.85",
+                    "adjusted_curve_top": "1.27"
+                },
+                "OR10G4":
+                {
+                    "ec50": "-3.93",
+                    "adjusted_curve_top": "2.54"
+                },
+                "OR10G7":
+                {
+                    "ec50": "-3.98",
+                    "adjusted_curve_top": "2.83"
+                }
+            }
+        },
+        "oid": "43f6507c09856cc3932410b57777c4c8"
+    },
     "447ce4db162c0c460f58b40b6ccc6af3":
     {
         "full_name": "tyramine",
@@ -12295,6 +12524,43 @@
             }
         },
         "oid": "479c49d50b410344a4534959683360d7"
+    },
+    "48121f350d28b00f99643b70009eca25":
+    {
+        "full_name": "vanillin propylene glycol acetal",
+        "smiles": "COc1cc(ccc1O)C1OCC(O1)C",
+        "activity":
+        {
+            "https://doi.org/10.1093/chemse/bjaf002":
+            {
+                "OR2J2":
+                {
+                    "ec50": "-4.05",
+                    "adjusted_curve_top": "4.48"
+                },
+                "OR5P3":
+                {
+                    "ec50": "-4.18",
+                    "adjusted_curve_top": "0.88"
+                },
+                "OR10D3":
+                {
+                    "ec50": "-5.58",
+                    "adjusted_curve_top": "2.18"
+                },
+                "OR10G4":
+                {
+                    "ec50": "-4.80",
+                    "adjusted_curve_top": "3.88"
+                },
+                "OR10G7":
+                {
+                    "ec50": "-5.54",
+                    "adjusted_curve_top": "4.21"
+                }
+            }
+        },
+        "oid": "48121f350d28b00f99643b70009eca25"
     },
     "4853aeb78ea51020a44f2d2615436dae":
     {
@@ -14561,6 +14827,32 @@
                 "spicy",
                 "woody"
             ]
+        },
+        "activity":
+        {
+            "https://doi.org/10.1093/chemse/bjaf002":
+            {
+                "OR2J2":
+                {
+                    "ec50": "-3.36",
+                    "adjusted_curve_top": "3.08"
+                },
+                "OR5P3":
+                {
+                    "ec50": "-6.04",
+                    "adjusted_curve_top": "5.29"
+                },
+                "OR10G4":
+                {
+                    "ec50": "-7.17",
+                    "adjusted_curve_top": "6.07"
+                },
+                "OR10G7":
+                {
+                    "ec50": "-5.21",
+                    "adjusted_curve_top": "5.26"
+                }
+            }
         },
         "oid": "572bb4b734a843840c9da1b1ae9c70aa"
     },
@@ -19351,6 +19643,48 @@
         },
         "oid": "6fb895ef826409c3e7c0ed50af71876c"
     },
+    "6ff5bd83426e2e4c5cfa3a7c34778ffc":
+    {
+        "full_name": "4-ethylguaiacol",
+        "smiles": "CCc1ccc(c(c1)OC)O",
+        "activity":
+        {
+            "https://doi.org/10.1093/chemse/bjaf002":
+            {
+                "OR2J2":
+                {
+                    "ec50": "-5.48",
+                    "adjusted_curve_top": "1.82"
+                },
+                "OR5K1":
+                {
+                    "ec50": "-5.24",
+                    "adjusted_curve_top": "0.84"
+                },
+                "OR5P3":
+                {
+                    "ec50": "-3.81",
+                    "adjusted_curve_top": "1.56"
+                },
+                "OR10D3":
+                {
+                    "ec50": "-5.11",
+                    "adjusted_curve_top": "2.24"
+                },
+                "OR10G4":
+                {
+                    "ec50": "-5.92",
+                    "adjusted_curve_top": "5.12"
+                },
+                "OR10G7":
+                {
+                    "ec50": "-6.09",
+                    "adjusted_curve_top": "6.37"
+                }
+            }
+        },
+        "oid": "6ff5bd83426e2e4c5cfa3a7c34778ffc"
+    },
     "6ff5f3ac319372990c0c6a65e4f913bf":
     {
         "full_name": "ebanol",
@@ -21755,6 +22089,38 @@
         },
         "oid": "7c39c04478b0ebb73a21dbb28ed2cd7a"
     },
+    "7cf88cdc75ddf89f473597278d22951c":
+    {
+        "full_name": "2,6-dimethoxybenzaldehyde",
+        "smiles": "O=Cc1c(OC)cccc1OC",
+        "activity":
+        {
+            "https://doi.org/10.1093/chemse/bjaf002":
+            {
+                "OR2J2":
+                {
+                    "ec50": "-3.65",
+                    "adjusted_curve_top": "1.92"
+                },
+                "OR5K1":
+                {
+                    "ec50": "-3.68",
+                    "adjusted_curve_top": "2.27"
+                },
+                "OR5P3":
+                {
+                    "ec50": "-4.77",
+                    "adjusted_curve_top": "4.91"
+                },
+                "OR10G4":
+                {
+                    "ec50": "-4.03",
+                    "adjusted_curve_top": "1.65"
+                }
+            }
+        },
+        "oid": "7cf88cdc75ddf89f473597278d22951c"
+    },
     "7d23be27809d3a8a7615d6c3e15450b1":
     {
         "full_name": "(Z)-3-hexen-1-ol",
@@ -23205,6 +23571,34 @@
         },
         "activity":
         {
+            "https://doi.org/10.1093/chemse/bjaf002":
+            {
+                "OR2J2":
+                {
+                    "ec50": "-5.04",
+                    "adjusted_curve_top": "4.21"
+                },
+                "OR5K1":
+                {
+                    "ec50": "-5.03",
+                    "adjusted_curve_top": "2.38"
+                },
+                "OR5P3":
+                {
+                    "ec50": "-4.69",
+                    "adjusted_curve_top": "1.99"
+                },
+                "OR10G4":
+                {
+                    "ec50": "-4.48",
+                    "adjusted_curve_top": "2.57"
+                },
+                "OR10G7":
+                {
+                    "ec50": "-5.56",
+                    "adjusted_curve_top": "0.65"
+                }
+            },
             "https://doi.org/10.1371/journal.pone.0195263":
             {
                 "OR5K1":
@@ -25189,6 +25583,24 @@
         },
         "activity":
         {
+            "https://doi.org/10.1093/chemse/bjaf002":
+            {
+                "OR2J2":
+                {
+                    "ec50": "-4.81",
+                    "adjusted_curve_top": "1.97"
+                },
+                "OR10G4":
+                {
+                    "ec50": "-5.35",
+                    "adjusted_curve_top": "2.63"
+                },
+                "OR10G7":
+                {
+                    "ec50": "-6.67",
+                    "adjusted_curve_top": "5.96"
+                }
+            },
             "https://www.ncbi.nlm.nih.gov/labs/pmc/articles/PMC4412152/":
             {
                 "OR10G7":
@@ -26392,6 +26804,48 @@
         },
         "oid": "9432a7e76b0e9740e8c9cd9d47d36921"
     },
+    "9468e4eb5ed45fa73dea2761c1dafdce":
+    {
+        "full_name": "1-acetoxy-4-ethyl-2-methoxybenzene",
+        "smiles": "COc1cc(CC)ccc1OC(=O)C",
+        "activity":
+        {
+            "https://doi.org/10.1093/chemse/bjaf002":
+            {
+                "OR2J2":
+                {
+                    "ec50": "-3.86",
+                    "adjusted_curve_top": "1.26"
+                },
+                "OR5K1":
+                {
+                    "ec50": "-4.83",
+                    "adjusted_curve_top": "0.92"
+                },
+                "OR5P3":
+                {
+                    "ec50": "-4.23",
+                    "adjusted_curve_top": "1.58"
+                },
+                "OR10D3":
+                {
+                    "ec50": "-4.62",
+                    "adjusted_curve_top": "0.92"
+                },
+                "OR10G4":
+                {
+                    "ec50": "-5.77",
+                    "adjusted_curve_top": "3.94"
+                },
+                "OR10G7":
+                {
+                    "ec50": "-6.06",
+                    "adjusted_curve_top": "5.50"
+                }
+            }
+        },
+        "oid": "9468e4eb5ed45fa73dea2761c1dafdce"
+    },
     "946c46168ebd38387c4fafef40b2422c":
     {
         "full_name": "isoamyl propionate",
@@ -26415,6 +26869,43 @@
             "(S)": "C1CC[C@@H](S)S1"
         },
         "oid": "94a50c2b658c0d7e623316d1b3b82953"
+    },
+    "957d2a713bf75c4b67bb1db950a674db":
+    {
+        "full_name": "3-ethoxy-4-methoxybenzaldehyde",
+        "smiles": "CCOc1cc(C=O)ccc1OC",
+        "activity":
+        {
+            "https://doi.org/10.1093/chemse/bjaf002":
+            {
+                "OR2J2":
+                {
+                    "ec50": "-4.59",
+                    "adjusted_curve_top": "2.05"
+                },
+                "OR5K1":
+                {
+                    "ec50": "-5.14",
+                    "adjusted_curve_top": "1.40"
+                },
+                "OR5P3":
+                {
+                    "ec50": "-5.41",
+                    "adjusted_curve_top": "1.43"
+                },
+                "OR10G4":
+                {
+                    "ec50": "-4.45",
+                    "adjusted_curve_top": "2.77"
+                },
+                "OR10G7":
+                {
+                    "ec50": "-4.37",
+                    "adjusted_curve_top": "3.23"
+                }
+            }
+        },
+        "oid": "957d2a713bf75c4b67bb1db950a674db"
     },
     "95c96a6310a267a67a3a90e86ea053ab":
     {
@@ -26712,6 +27203,43 @@
             }
         },
         "oid": "97e909ce9a09a36c3ef6caba63ee1c2e"
+    },
+    "97fa88110a5e8df8ccd3865b638b8e17":
+    {
+        "full_name": "4-ethyl-1,2-dimethoxybenzene",
+        "smiles": "COc1cc(CC)ccc1OC",
+        "activity":
+        {
+            "https://doi.org/10.1093/chemse/bjaf002":
+            {
+                "OR2J2":
+                {
+                    "ec50": "-4.25",
+                    "adjusted_curve_top": "3.84"
+                },
+                "OR5K1":
+                {
+                    "ec50": "-4.65",
+                    "adjusted_curve_top": "2.30"
+                },
+                "OR5P3":
+                {
+                    "ec50": "-3.43",
+                    "adjusted_curve_top": "3.15"
+                },
+                "OR10G4":
+                {
+                    "ec50": "-4.64",
+                    "adjusted_curve_top": "3.77"
+                },
+                "OR10G7":
+                {
+                    "ec50": "-4.45",
+                    "adjusted_curve_top": "3.34"
+                }
+            }
+        },
+        "oid": "97fa88110a5e8df8ccd3865b638b8e17"
     },
     "9813da01bb429851fd43f2cec6d8699d":
     {
@@ -27755,7 +28283,7 @@
     "a19c4a492c0c09dac10f0a734b369762":
     {
         "full_name": "isoeugenol",
-        "smiles": "C\\C=C\\C1=CC(=C(C=C1)O)OC",
+        "smiles": "CC=CC1=CC(=C(C=C1)O)OC",
         "aroma":
         {
             "http://www.thegoodscentscompany.com":
@@ -27770,6 +28298,34 @@
         },
         "activity":
         {
+            "https://doi.org/10.1093/chemse/bjaf002":
+            {
+                "OR2J2":
+                {
+                    "ec50": "-4.39",
+                    "adjusted_curve_top": "3.53"
+                },
+                "OR5P3":
+                {
+                    "ec50": "-4.38",
+                    "adjusted_curve_top": "1.69"
+                },
+                "OR10D3":
+                {
+                    "ec50": "-5.59",
+                    "adjusted_curve_top": "5.10"
+                },
+                "OR10G4":
+                {
+                    "ec50": "-5.65",
+                    "adjusted_curve_top": "4.69"
+                },
+                "OR10G7":
+                {
+                    "ec50": "-5.57",
+                    "adjusted_curve_top": "5.62"
+                }
+            },
             "https://www.ncbi.nlm.nih.gov/labs/pmc/articles/PMC4412152/":
             {
                 "OR10A3":
@@ -32543,6 +33099,38 @@
             }
         }
     },
+    "be7e8515ce025a4012e5384e52e882b3":
+    {
+        "full_name": "5-formyl-2-methoxyphenyl acetate",
+        "smiles": "COc1ccc(cc1OC(=O)C)C=O",
+        "activity":
+        {
+            "https://doi.org/10.1093/chemse/bjaf002":
+            {
+                "OR2J2":
+                {
+                    "ec50": "-3.67",
+                    "adjusted_curve_top": "4.57"
+                },
+                "OR5P3":
+                {
+                    "ec50": "-5.98",
+                    "adjusted_curve_top": "6.24"
+                },
+                "OR10G4":
+                {
+                    "ec50": "-6.85",
+                    "adjusted_curve_top": "6.62"
+                },
+                "OR10G7":
+                {
+                    "ec50": "-5.00",
+                    "adjusted_curve_top": "5.65"
+                }
+            }
+        },
+        "oid": "be7e8515ce025a4012e5384e52e882b3"
+    },
     "bead02724814fe1801b673b4ffb0e291":
     {
         "full_name": "benzyl mercaptan",
@@ -33323,6 +33911,48 @@
         },
         "soluble": "w",
         "oid": "c3f1424dd5e22ee9044ea2b28852bc66"
+    },
+    "c46960865dacea6c57be7564139289fe":
+    {
+        "full_name": "2,4-dimethoxybenzaldehyde",
+        "smiles": "COc1cc(OC)ccc1C=O",
+        "activity":
+        {
+            "https://doi.org/10.1093/chemse/bjaf002":
+            {
+                "OR2J2":
+                {
+                    "ec50": "-4.16",
+                    "adjusted_curve_top": "2.44"
+                },
+                "OR5K1":
+                {
+                    "ec50": "-4.35",
+                    "adjusted_curve_top": "2.51"
+                },
+                "OR5P3":
+                {
+                    "ec50": "-5.56",
+                    "adjusted_curve_top": "5.66"
+                },
+                "OR10D3":
+                {
+                    "ec50": "-5.23",
+                    "adjusted_curve_top": "0.64"
+                },
+                "OR10G4":
+                {
+                    "ec50": "-3.70",
+                    "adjusted_curve_top": "1.72"
+                },
+                "OR10G7":
+                {
+                    "ec50": "-4.53",
+                    "adjusted_curve_top": "1.19"
+                }
+            }
+        },
+        "oid": "c46960865dacea6c57be7564139289fe"
     },
     "c48f01a36c4f808ea641b536f30cffed":
     {
@@ -36384,6 +37014,43 @@
             }
         },
         "oid": "d4d77358a8f3708f4b29e6887f658b94"
+    },
+    "d4f7b814f74f29e40376ba65638a82d0":
+    {
+        "full_name": "isoeugenyl acetate",
+        "smiles": "CC=Cc1ccc(c(c1)OC)OC(=O)C",
+        "activity":
+        {
+            "https://doi.org/10.1093/chemse/bjaf002":
+            {
+                "OR2J2":
+                {
+                    "ec50": "-3.83",
+                    "adjusted_curve_top": "2.68"
+                },
+                "OR5P3":
+                {
+                    "ec50": "-4.97",
+                    "adjusted_curve_top": "0.73"
+                },
+                "OR10D3":
+                {
+                    "ec50": "-6.09",
+                    "adjusted_curve_top": "4.83"
+                },
+                "OR10G4":
+                {
+                    "ec50": "-4.88",
+                    "adjusted_curve_top": "5.05"
+                },
+                "OR10G7":
+                {
+                    "ec50": "-5.38",
+                    "adjusted_curve_top": "4.95"
+                }
+            }
+        },
+        "oid": "d4f7b814f74f29e40376ba65638a82d0"
     },
     "d5177684321ed1b691c23c09b4db86ea":
     {
@@ -41208,6 +41875,39 @@
         },
         "activity":
         {
+            "https://doi.org/10.1093/chemse/bjaf002":
+            {
+                "OR2J2":
+                {
+                    "ec50": "-4.42",
+                    "adjusted_curve_top": "2.28"
+                },
+                "OR5K1":
+                {
+                    "ec50": "-5.11",
+                    "adjusted_curve_top": "0.58"
+                },
+                "OR5P3":
+                {
+                    "ec50": "-4.62",
+                    "adjusted_curve_top": "0.95"
+                },
+                "OR10D3":
+                {
+                    "ec50": "-5.18",
+                    "adjusted_curve_top": "1.40"
+                },
+                "OR10G4":
+                {
+                    "ec50": "-4.75",
+                    "adjusted_curve_top": "2.66"
+                },
+                "OR10G7":
+                {
+                    "ec50": "-6.26",
+                    "adjusted_curve_top": "5.49"
+                }
+            },
             "https://www.ncbi.nlm.nih.gov/labs/pmc/articles/PMC4412152/":
             {
                 "OR10G3":
@@ -41345,6 +42045,33 @@
             }
         },
         "oid": "f19a8dcf802c72e9c810a3e09d6fa4df"
+    },
+    "f1c57e808ae7ddbdf407319795031768":
+    {
+        "full_name": "4-ethoxy-3-methoxybenzaldehyde",
+        "smiles": "CCOc1ccc(cc1OC)C=O",
+        "activity":
+        {
+            "https://doi.org/10.1093/chemse/bjaf002":
+            {
+                "OR2J2":
+                {
+                    "ec50": "-4.84",
+                    "adjusted_curve_top": "1.63"
+                },
+                "OR5K1":
+                {
+                    "ec50": "-4.98",
+                    "adjusted_curve_top": "1.50"
+                },
+                "OR10G4":
+                {
+                    "ec50": "-4.14",
+                    "adjusted_curve_top": "1.20"
+                }
+            }
+        },
+        "oid": "f1c57e808ae7ddbdf407319795031768"
     },
     "f216b88428f7192c238b8d0e2bffd5d7":
     {
