@@ -13,7 +13,7 @@ import reec_thermal as thermal
 
 class ThermalControl(unittest.TestCase):
     def test_cpu_channels_exclude_gpu_storage_and_sensor_limits(self):
-        reading = {'k10temp-pci': {'Tctl': {'temp1_input': 74.5, 'temp1_max': 115}},
+        reading = {'k10temp-pci': {'Tdie': {'temp1_input': 74.5, 'temp1_max': 115}},
                    'asus_wmi': {'CPU Temperature': {'temp1_input': 64},
                                 'Tsensor 1 Temperature': {'temp5_input': 216}},
                    'nvme': {'Composite': {'temp1_input': 91}},
