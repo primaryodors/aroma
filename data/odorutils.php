@@ -396,8 +396,15 @@ function get_mol_wt($odorant)
 
 function find_odorant($aroma)
 {
+	$visited = [];
+	return find_odorant_variant($aroma, $visited);
+}
+
+function find_odorant_variant($aroma, array &$visited)
+{
 	global $odors, $synonyms;
-	if (!$aroma) return false;
+	if (!$aroma || isset($visited[$aroma])) return false;
+	$visited[$aroma] = true;
 
 	if (isset($odors[$aroma]))
 	{
@@ -447,18 +454,15 @@ function find_odorant($aroma)
 		return $matches[$oid];
 	}
 
-	foreach ($synonyms as $k => $v)
+	foreach ($synonyms as $short => $long)
 	{
-		if (false!==strpos($aroma, $k))
+		foreach ([$short => $long, $long => $short] as $prefix => $replacement)
 		{
-			$attempt = str_replace($k, $v, $aroma);
-			$result = find_odorant($attempt);			// RECURSION!
-			if ($result) return $result;
-		}
-		if (false!==strpos($aroma, $v))
-		{
-			$attempt = str_replace($v, $k, $aroma);
-			$result = find_odorant($attempt);			// RECURSION!
+			// Match a prefix at the start of a name or after a non-letter.
+			$pattern = '/(?<![A-Za-z])' . preg_quote($prefix, '/') . '/';
+			$attempt = preg_replace($pattern, $replacement, $aroma);
+			if ($attempt === $aroma) continue;
+			$result = find_odorant_variant($attempt, $visited);
 			if ($result) return $result;
 		}
 	}

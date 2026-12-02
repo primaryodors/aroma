@@ -29,6 +29,21 @@ class OdorantIdentityTest(unittest.TestCase):
                                 cwd=ROOT, capture_output=True, text=True, check=True)
         self.assertEqual(json.loads(result.stdout), CASES)
 
+    def test_php_synonym_lookup_terminates_for_unmatched_names(self):
+        code = '''require 'data/odorutils.php';
+        $result = [];
+        foreach (array_slice($argv, 1) as $query) {
+            $odor = find_odorant($query);
+            $result[] = $odor ? $odor['full_name'] : false;
+        }
+        echo json_encode($result);'''
+        queries = ["methyl_(2E)-3-phenylprop-2-enoate", "ortho-unlisted-example",
+                   "p-anisaldehyde", "o-xylene"]
+        result = subprocess.run(["php", "-r", code, *queries], cwd=ROOT,
+                                capture_output=True, text=True, check=True, timeout=5)
+        self.assertEqual(json.loads(result.stdout),
+                         [False, False, "para-anisaldehyde", "ortho-xylene"])
+
     def test_python_names_and_filename_tokens(self):
         from data import odorutils
         odorutils.load_odors()
