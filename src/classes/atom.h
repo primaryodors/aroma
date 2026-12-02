@@ -203,6 +203,7 @@ public:
     int get_Greek();
 
     // Setters.
+    void set_name(const char* value);
     void set_aa_properties();
     void set_acidbase(float ab)
     {
@@ -350,7 +351,7 @@ public:
     float pK = nanf("n/a");         // To be managed and used by external classes.
     int pdbidx=0;                   // "
     int residue=0;					// "
-    char aaletter;					// "
+    char aaletter = '\0';				// "
     char aa3let[4];					// "
     char* region = nullptr;			// "
     bool is_backbone=false;			// "

@@ -524,7 +524,7 @@ AminoAcid::AminoAcid(const char letter, AminoAcid* prevaa, bool minintc, Protein
                 if (aa_defs[idx].isoleucine_fix && atom_Greek[i]==4 && !atom_append[i]) newname += "1";
 
                 // cout << atoms[i]->name << " is now " << newname << endl;
-                strcpy(atoms[i]->name, newname.c_str());
+                atoms[i]->set_name(newname.c_str());
             }
 
             // cout << "\t" << atoms[i]->name << endl;
@@ -2814,13 +2814,13 @@ void AminoAcid::hydrogenate(bool steric_only)
         atoms[i]->is_backbone = heavy->is_backbone;
 
         if (heavy->is_backbone && heavy->get_family() == PNICTOGEN)
-            strcpy(atoms[i]->name, "HN");
+            atoms[i]->set_name("HN");
         else
         {
             char greek = heavy->name[1];
             if (greek >= 'a') greek = heavy->name[2];
             const char* gramma = strchr(alpha, greek);
-            if (gramma)
+            if (gramma && greek)
             {
                 j = gramma - alpha;
                 n = 0;
@@ -2830,11 +2830,8 @@ void AminoAcid::hydrogenate(bool steric_only)
                     break;
                 }
 
+                if (n < 0 || n >= 4) continue;
                 k = ++(already[j][n]);
-                if (residue_no == 309)
-                {
-                    onlyone[j][n]++;
-                }
                 if (k == 1) onlyone[j][n] = atoms[i];
                 else onlyone[j][n] = nullptr;
                 char aname[32];
@@ -2842,8 +2839,7 @@ void AminoAcid::hydrogenate(bool steric_only)
                 else   sprintf(aname, "H%c%d", greek, k);
                 aname[4] = 0;       // Molecule class imposes a 4-char limit.
 
-                atoms[i]->name = new char[strlen(aname)+8];
-                strcpy(atoms[i]->name, aname);
+                atoms[i]->set_name(aname);
             }
         }
     }

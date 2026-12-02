@@ -366,8 +366,7 @@ Atom::Atom(FILE* is)
                         esym[1] |= 0x20;
                     }
 
-                    name = new char[5];
-                    strcpy(name, words[2]);
+                    set_name(words[2]);
 
                     m_Z = Z_from_esym(esym);
                     if (!m_Z && !strcmp(name, "OXT")) m_Z = 8;
@@ -436,8 +435,7 @@ Atom::Atom(const Atom &cf)
     region = new char[cf.region ? strlen(cf.region)+1 : 8]{};
     if (cf.region) strcpy(region, cf.region);
     is_backbone = cf.is_backbone;
-    name = new char[cf.name ? strlen(cf.name)+1 : 8]{};
-    if (cf.name) strcpy(name, cf.name);
+    set_name(cf.name ? cf.name : "");
     mirror_geo = cf.mirror_geo;
     flip_mirror = cf.flip_mirror;
     dnh = cf.dnh;
@@ -466,6 +464,15 @@ Atom::Atom(const Atom &cf)
     chirality_unspecified = cf.chirality_unspecified;
     recursion_counter = cf.recursion_counter;
     is_imidazole_like = cf.is_imidazole_like;
+}
+
+void Atom::set_name(const char* value)
+{
+    const auto size = strlen(value) + 1;
+    auto* replacement = new char[std::max(size, std::size_t{5})]{};
+    memcpy(replacement, value, size);
+    delete[] name;
+    name = replacement;
 }
 
 Atom::~Atom()

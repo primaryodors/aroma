@@ -678,7 +678,7 @@ void Molecule::atoms_from_multimers()
             std::regex patt("[0-9]");
             str = std::regex_replace(str, patt, "");
             str = str + std::to_string(n++);
-            strcpy(monomers[i]->atoms[j]->name, str.c_str());
+            monomers[i]->atoms[j]->set_name(str.c_str());
         }
     }
 }
@@ -716,9 +716,8 @@ Atom* Molecule::add_atom(char const* elemsym, char const* aname, const Point* lo
     clear_paths();
 
     Atom* a = new Atom(elemsym, location, charge);
-    a->name = new char[strlen(aname)+1];
+    a->set_name(aname);
     a->residue = 0;
-    strcpy(a->name, aname);
     if (bond_to && bcard) a->bond_to(bond_to, bcard);
     a->mol = reinterpret_cast<void*>(this);
     preflex_cb = &g_total_mclash;
@@ -745,9 +744,8 @@ Atom* Molecule::add_atom(char const* elemsym, char const* aname, Atom* bondto, c
     if (bondto->is_pi()) bondto->aromatize();
     Vector v = bondto->get_next_free_geometry(bcard);
     Atom* a = new Atom(elemsym);
-    a->name = new char[strlen(aname)+1];
+    a->set_name(aname);
     a->residue = 0;
-    strcpy(a->name, aname);
     a->mol = reinterpret_cast<void*>(this);
     preflex_cb = &g_total_mclash;
     postflex_cb = &mclash_delta;
@@ -978,19 +976,19 @@ bool Molecule::protonate()
         int nb = atoms[i]->get_bonded_atoms_count();
         if (nb >= g) continue;
 
-        char aname[6];
-        if (atoms[i]->get_Greek())
+        std::string aname;
+        if (atoms[i]->get_Greek() && atoms[i]->name[0])
         {
-            strcpy(aname, atoms[i]->name);
-            if (aname[0] < 'A') aname[1] = 'H';
+            aname = atoms[i]->name;
+            if (aname.size() > 1 && aname[0] < 'A') aname[1] = 'H';
             else aname[0] = 'H';
         }
         else
         {
-            sprintf(aname, "H%i", get_atom_count());
+            aname = "H" + std::to_string(get_atom_count());
         }
 
-        Atom* H = add_atom("H", aname, atoms[i], 1);
+        Atom* H = add_atom("H", aname.c_str(), atoms[i], 1);
         H->residue = atoms[i]->residue;
         strcpy(H->aa3let, atoms[i]->aa3let);
         H->aaletter = atoms[i]->aaletter;
@@ -2078,8 +2076,7 @@ int Molecule::from_sdf(char const *sdf_dat)
     {
         Atom* atom=new Atom(record.element.c_str(),&record.location,record.charge);
         atom->mol=reinterpret_cast<void*>(this);
-        atom->name=new char[record.name.size()+1];
-        strcpy(atom->name,record.name.c_str());
+        atom->set_name(record.name.c_str());
         atom->residue=0;
         atoms[atcount++]=atom;
     }
@@ -5767,7 +5764,9 @@ void Molecule::do_histidine_flip(HistidineFlip* hf)
     float rN1 = newloc.get_3d_distance(ptN1), rN2 = newloc.get_3d_distance(ptN2);
     Atom* new_bonded = (rN1 > rN2) ? hf->N2 : hf->N1;
     hf->H->bond_to(new_bonded, 1);
-    strcpy(hf->H->name+1, new_bonded->name+1);
+    std::string hydrogen_name(1, hf->H->name[0]);
+    hydrogen_name += new_bonded->name + 1;
+    hf->H->set_name(hydrogen_name.c_str());
 
     #if _DBG_HISFLIP
     cout << hf->H->name << " moved from " << ptH << " to " << newloc << endl;
@@ -7291,11 +7290,7 @@ bool Molecule::from_smiles(char const * smilesstr, Atom* ipreva)
             const char* end = strchr(start, '}');
             if (!preva || !end || end == start || end-start > 14)
                 throw std::invalid_argument("Invalid atom label in molecular input.");
-            std::size_t length = end-start;
-            char* aname = new char[length+1];
-            memcpy(aname, start, length);
-            aname[length] = 0;
-            preva->name = aname;
+            preva->set_name(std::string(start, end).c_str());
             i = end-smilesstr;
             continue;
         }

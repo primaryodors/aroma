@@ -3,9 +3,34 @@ import re
 import os
 import os.path
 import json
+import secrets
+import shlex
+import signal
 import subprocess
 from collections.abc import Iterable
 from pathlib import Path
+
+CRASH_SIGNALS = {signal.SIGABRT, signal.SIGBUS, signal.SIGFPE, signal.SIGILL,
+                 signal.SIGSEGV, signal.SIGSYS, signal.SIGTRAP}
+MAX_RANDOM_SEED = (1 << 32) - 1
+
+
+def run_dock_attempt(command, random_seed):
+    data.globals.wait_cool_cpu()
+    return subprocess.run(command, env=dict(os.environ, AROMA_RANDOM_SEED=str(random_seed)),
+                          stderr=subprocess.PIPE, text=True, errors="replace")
+
+
+def describe_dock_attempt(command, random_seed, result):
+    status = result.returncode
+    reason = (f"{signal.strsignal(-status)} (signal {-status})"
+              if status < 0 else f"exit status {status}")
+    replay = f"AROMA_RANDOM_SEED={random_seed} {shlex.join(command)}"
+    details = f"{reason}\nReplay: {replay}"
+    if result.stderr:
+        details += "\n" + result.stderr.rstrip()
+    return details
+
 
 if len(sys.argv) < 3:
     print("""Usage: python3 run.py RECEPTOR ODORANT [options]
@@ -23,7 +48,7 @@ ODORANT:
 Options (bare words, without leading dashes):
   refresh     Skip successful docks newer than their input files.
   resume      Skip all existing successful docks.
-  onlyfailed  Retry existing failed docks; skip missing and successful docks.
+  onlyfailed  Retry recorded dock errors and existing failed reports.
               Uses accepted pose counts, including NOFAIL fallback reports;
               older reports without counts use the 100 KB size rule.
   noa         Skip active-state docks (uncoupled receptors).
@@ -34,8 +59,23 @@ Options (bare words, without leading dashes):
   ago         Filter a selected receptor/odorant pair to known agonists.
   top         Filter a selected receptor/odorant pair to its strongest agonist.
               Pair filters apply when RECEPTOR is a specific ID or selector.
+
+Native crashes get one retry with a fresh random seed. Set AROMA_RANDOM_SEED
+to choose the first attempt's seed. Repeated crashes save replay commands
+and the dock configuration in the .dock.failed report.
 """)
     sys.exit(2)
+
+configured_seed = os.environ.get("AROMA_RANDOM_SEED")
+if configured_seed:
+    try:
+        configured_seed = int(configured_seed)
+        if not 0 <= configured_seed <= MAX_RANDOM_SEED:
+            raise ValueError
+    except ValueError:
+        sys.exit("AROMA_RANDOM_SEED must be an unsigned 32-bit integer.")
+else:
+    configured_seed = None
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(os.getcwd())
@@ -47,6 +87,8 @@ import data.odorutils
 import data.dyncenter
 from data.configutils import state_atom_constraints
 from data.preparation import PreparationCache, prepared_output_current, generate_prepared_output
+
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 data.protutils.load_prots()
 # Force memory allocation before loading to prevent namespace crashing
@@ -98,6 +140,7 @@ if len(sys.argv) > 3:
         if sys.argv[i] == "onlyfailed": onlyfailed = True
 
 processed = 0
+failed_docks = 0
 contact_cache = PreparationCache()
 for rcpid in data.protutils.prots.keys():
     fam = data.protutils.family_from_protid(rcpid)
@@ -202,6 +245,8 @@ for rcpid in data.protutils.prots.keys():
         pocket = data.dyncenter.get_pocket(rcpid, o["full_name"])
         # pprint.pprint(pocket)
 
+        completed_configs = []
+        pair_failed = False
         for suff in runsuff:
             pdbfn = f"{pdbdir}/{rcpid}.{suff}.pdb"
             data.protutils.ensure_bw_metadata(rcpid, pdbfn)
@@ -210,8 +255,9 @@ for rcpid in data.protutils.prots.keys():
             if not os.path.exists("out/" + fam): os.mkdir("out/" + fam)
             if not os.path.exists("out/" + fam + "/" + rcpid): os.mkdir("out/" + fam + "/" + rcpid)
 
-            if onlynew or onlymissing or onlyfailed:
-                outfn = f"out/{fam}/{rcpid}/{rcpid}~{lignu}.{suff}.dock"
+            outfn = f"out/{fam}/{rcpid}/{rcpid}~{lignu}.{suff}.dock"
+            failure_file = Path(outfn + ".failed")
+            if (onlynew or onlymissing or onlyfailed) and not failure_file.exists():
                 if onlyfailed:
                     if not os.path.exists(outfn):
                         continue
@@ -266,7 +312,7 @@ for rcpid in data.protutils.prots.keys():
                                 for pkt in pocket["pocket"]:
                                     ln = ln + "CEN RES " + pkt + "\n"
                     elif ln[0:4] == "OUT ":
-                        ln = (f"OUT out/{fam}/{rcpid}/{rcpid}~{lignu}.{suff}.dock" 
+                        ln = (f"OUT {outfn}"
                             + f"\nOUTPDB 1 out/{fam}/{rcpid}/{rcpid}~{lignu}.{suff}.model%"+"o.pdb")
 
                     newcfg.append(ln)
@@ -378,17 +424,48 @@ for rcpid in data.protutils.prots.keys():
             if any(arg in ("ns", "nosplash", "--ns", "--nosplash") for arg in sys.argv[3:]):
                 cmd.append("--ns")
             if "mt" in sys.argv[3:]: cmd.append("--mt")
-            print(" ".join(cmd))
-            data.globals.wait_cool_cpu()
-            subprocess.run(cmd, check=True)
+            print(" ".join(cmd), flush=True)
+            first_seed = configured_seed
+            if first_seed is None:
+                first_seed = secrets.randbelow(MAX_RANDOM_SEED) + 1
+            first_result = run_dock_attempt(cmd, first_seed)
+            random_seed, result = first_seed, first_result
+            if -first_result.returncode in CRASH_SIGNALS:
+                # A retry uses a different random stream, even for an explicit first seed.
+                offset = secrets.randbelow(MAX_RANDOM_SEED - 1) + 1
+                random_seed = (max(1, first_seed) - 1 + offset) % MAX_RANDOM_SEED + 1
+                result = run_dock_attempt(cmd, random_seed)
+            if result.returncode:
+                details = describe_dock_attempt(cmd, random_seed, result)
+                if -result.returncode in CRASH_SIGNALS:
+                    first_details = describe_dock_attempt(cmd, first_seed, first_result)
+                    details = f"Attempt 1: {first_details}\nAttempt 2: {details}"
+                message = (f"Dock failed for {rcpid}:{suff} ~ {o['full_name']}. "
+                           f"Working directory: {os.getcwd()}\n{details}")
+                print(message, file=sys.stderr, flush=True)
+                failure_file.write_text(
+                    f"{message}\n\nConfiguration from {cmd[1]}\n{newcfga}\n\n",
+                    encoding="utf-8",
+                )
+                pair_failed = True
+                failed_docks += 1
+            else:
+                if result.stderr:
+                    print(result.stderr, file=sys.stderr, end="", flush=True)
+                failure_file.unlink(missing_ok=True)
+                completed_configs.append(Path(cmd[1]))
 
         if os.path.exists("tmp/nodelete"):
             print("Warning: not deleting temporary config files because you have the debug \"nodelete\" option selected.")
         else:
-            for suff in runsuff:
-                rmvnm = "tmp/" + f"{rcpid}~{lignu}.{suff}.config"
-                if os.path.exists(rmvnm): os.remove(rmvnm)
+            for config in completed_configs:
+                config.unlink(missing_ok=True)
 
-        print("Completed", rcpid, o["full_name"])
+        if not pair_failed:
+            print("Completed", rcpid, o["full_name"])
         processed += 1
+
+if failed_docks:
+    print(f"{failed_docks} dock run(s) failed. See the errors above.", file=sys.stderr)
+    sys.exit(1)
 

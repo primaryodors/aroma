@@ -2766,6 +2766,10 @@ int main(int argc, char** argv) try
     cout << "Starting a file outstream: " << outfname << endl;
     #endif
     output = new std::ofstream(outfname, std::ofstream::out);
+    if (append_pdb && !*outfname)
+        throw std::invalid_argument("APPENDPROT requires an OUT path.");
+    if (*outfname && !*output)
+        throw std::runtime_error(std::string("Cannot open dock report: ") + outfname);
     if (!output) return -1;
 
     pre_ligand_flex_radius = search_size.magnitude();
@@ -5778,7 +5782,12 @@ _exitposes:
     if (output) *output << "\nCalculation time: " << elapsed << "." << endl;
     if (debug) *debug << "\nCalculation time: " << elapsed << "." << endl;
 
-    if (output) output->close();
+    if (output)
+    {
+        output->close();
+        if (*outfname && !*output)
+            throw std::runtime_error(std::string("Cannot write dock report: ") + outfname);
+    }
     if (append_pdb)
     {
         if (output)
@@ -5792,9 +5801,13 @@ _exitposes:
             protein->load_pdb(pf);
             fclose(pf);
             FILE* pf = fopen(outfname, "ab");
+            if (!pf)
+                throw std::runtime_error(std::string("Cannot reopen dock report: ") + outfname);
             fprintf(pf, "\nOriginal PDB:\n");
             protein->save_pdb(pf);
-            fclose(pf);
+            const bool write_failed = ferror(pf);
+            if (fclose(pf) || write_failed)
+                throw std::runtime_error(std::string("Cannot append PDB to dock report: ") + outfname);
             cout << "PDB appended to output file." << endl;
         }
         else cerr << "ERROR: Append PDB can only be used when specifying an output file." << endl;

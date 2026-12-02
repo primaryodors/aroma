@@ -1162,7 +1162,7 @@ int Protein::load_pdb(FILE* is, int rno, char chain)
                 if(!ion->is_metal() || (label!="MTL" && strcasecmp(label.c_str(),symbol.c_str())))continue;
                 std::string name=std::string(buffer+12,4);
                 name.erase(std::remove(name.begin(),name.end(),' '),name.end());
-                ion->name=new char[name.size()+1];strcpy(ion->name,name.c_str());
+                ion->set_name(name.c_str());
                 ion->residue=atoi(buffer+22);strcpy(ion->aa3let,label.c_str());
                 ion->pdbidx=atoi(buffer+6);ion->pdbchain=buffer[21];
                 if(retain_metal(ion.get()))ion.release();
@@ -3621,8 +3621,7 @@ MCoord* Protein::coordinate_metal(MCoord* sites, int count)
             created.reset(new Atom(Atom::esym_from_Z(spec.Z), &center, spec.charge));
             metal=created.get();
             std::string label=std::string(Atom::esym_from_Z(spec.Z))+std::to_string(metal_count+1);
-            metal->name=new char[label.size()+1];
-            strcpy(metal->name,label.c_str());
+            metal->set_name(label.c_str());
         }
         if(metal->Z!=spec.Z)throw std::invalid_argument("Metal element differs from its configuration");
         std::vector<Pose> original,best;
