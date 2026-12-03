@@ -123,6 +123,8 @@ void DockResult::initialize(Protein* protein, Molecule* ligand, int sphres, Amin
     float lmc[end1];
     bool lis_mcr[end1];
 
+    energy_mult = kcal ? _kcal_per_kJ : 1;
+
     movie_mode = is_movie;
     if (!movie_mode)
     {
@@ -1003,6 +1005,7 @@ std::ostream& operator<<(std::ostream& output, const DockResult& dr)
 
 _btyp_unassigned:
 
+    output << "# Atom-level energy units: " << (kcal ? "kcal/mol" : "kJ/mol") << endl;
     output << "Atom-level interactions:" << endl;
     output << dr.atomlvl;
     output << endl;

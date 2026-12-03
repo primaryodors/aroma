@@ -116,6 +116,7 @@ if (@$_REQUEST['view'] == "dock")
     $dock = "../out/$fam/$protid/$protid~$odor.$mode.dock";
     if (!file_exists($dock)) die("Something went wrong.");
     $txt = file_get_contents($dock);
+    $atom_energy_to_kj = preg_match('~^# Atom-level energy units: kcal/mol[ \t]*\r?$~m', $txt) ? 4.184 : 1;
 
     // Read the selected pose independently of cavity annotations.
     $poseno = 0;
@@ -143,7 +144,8 @@ if (@$_REQUEST['view'] == "dock")
         {
             list($resno, $unused, $aname, $binding) = explode(':', $ln);
             list($energy, $intera_type) = array_pad(preg_split('/\s+/', trim($binding)), 2, 'none');
-            $resno = intval(preg_replace('/[^0-9]/', '', $resno)); $energy = floatval($energy);
+            $resno = intval(preg_replace('/[^0-9]/', '', $resno));
+            $energy = floatval($energy) * $atom_energy_to_kj;
             if ($energy < -.5)
             {
                 $bw = bw_from_resno($protid, $resno);
@@ -354,7 +356,7 @@ dockdata;
         if (false!==strpos($ln, "~(ligand)") || false!==strpos($ln, "$odor:"))
         {
             list($lcntct, $strength) = explode(": ", $ln, 2);
-            $strength = floatval($strength);
+            $strength = floatval($strength) * $atom_energy_to_kj;
             if ($strength <= -0.1)
             {
                 $liga = false;

@@ -584,6 +584,7 @@ function loadFile(fileData, fileName = "", custom_color_scheme = false)
 						dock_result_txt[lpose][lnode] += lines[i] + "\n";
 					}
 				}
+				const atomEnergyToKJ = /^# Atom-level energy units: kcal\/mol[ \t]*\r?$/m.test(fileData) ? 4.184 : 1;
 				for (i=0; i<lln; i++)
 				{
 					if (lines[i].trim() == "BENERG:")
@@ -660,7 +661,7 @@ function loadFile(fileData, fileName = "", custom_color_scheme = false)
 							var atom2name = morceaux[1];
 
 							var kwezdis = morceaux[2].trim().split(' ');
-							var venergy = parseFloat(kwezdis[0]);
+							var venergy = parseFloat(kwezdis[0]) * atomEnergyToKJ;
 							var vtype = kwezdis[1];
 							if (res1no && res2no) continue;
 							if (venergy > -0.3) continue;

@@ -27,7 +27,8 @@ inline std::string output_filter_reasons(const DockResult& result, float energy_
         reasons << "Ligand too far from pocket center: " << result.proximity
             << " A exceeds limit " << proximity_limit << " A. ";
     if (result.worst_nrg_aa > residue_clash_limit)
-        reasons << "Residue clashes too great: " << result.worst_nrg_aa*energy_multiplier
+        reasons << "Residue-ligand clashes too great: "
+            << result.worst_nrg_aa*energy_multiplier
             << " exceeds limit " << residue_clash_limit*energy_multiplier << " " << energy_units << ". ";
     if (check_occlusion && result.ligand_pocket_occlusion < occlusion_limit)
         reasons << "Insufficient occlusion: " << result.ligand_pocket_occlusion

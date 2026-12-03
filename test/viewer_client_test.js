@@ -1,6 +1,27 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
+
+const viewer = fs.readFileSync('viewer.htm', 'utf8');
+const parserStart = viewer.indexOf('const atomEnergyToKJ =');
+const parserEnd = viewer.indexOf('finish_cavity_lines();', parserStart);
+assert.ok(parserStart >= 0 && parserEnd > parserStart);
+const parseDockContacts = (headers, energies) => {
+    const lines = ['Pose: 1', 'Node: 0', ...headers, 'Atom-level interactions:',
+        ...energies.map((energy, i) => `Ser${i+1}:OG~(ligand):O1: ${energy} hbond`), ''];
+    const state = {fileData: lines.join('\n'), lines, lln: lines.length, lpose: -1, lnode: -1,
+        reading_benerg: false, reading_atomlvl: false, visinter: [], $: () => ({show() {}}),
+        resapos: {1: {0: {1: {OG: [1,0,0]}, 2: {OG: [2,0,0]}, 3: {OG: [3,0,0]}}}},
+        ligapos: {1: {0: {O1: [0,0,0]}}}};
+    vm.runInNewContext(viewer.slice(parserStart, parserEnd), state);
+    return Array.from(state.visinter[1][0], row => row[2]);
+};
+const kj = [-1.046, -2.092, -.209];
+const visible = kj.slice(0, 2);
+assert.deepEqual(parseDockContacts(['# Atom-level energy units: kJ/mol'], kj), visible);
+assert.deepEqual(parseDockContacts(['# Atom-level energy units: kcal/mol'], [-.25, -.5, -.05]), visible);
+assert.deepEqual(parseDockContacts(['BENERG:', '# (kcal/mol)', ''], kj), visible);
+
 const elements = Object.fromEntries(['gobtn','result','brot','rflp','smiles'].map(id => [id, {
     value: '', disabled: false, classList: {add() {}, remove() {}}
 }]));
