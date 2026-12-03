@@ -262,6 +262,25 @@ class SharedWorkflow(unittest.TestCase):
         results = [self.exercise(dohm, name) for name in ('reec', 'modeller')]
         self.assertEqual(results[0], results[1])
 
+    def test_dohm_histidine_contact_uses_the_delta_carbon(self):
+        template = ROOT / 'pdbs/OR10/OR10H3.active.pdb'
+        with tempfile.TemporaryDirectory() as temporary, backend.directory(ROOT):
+            root = Path(temporary)
+            with patch.object(sys, 'argv', ['workflow-test']), \
+                    patch.object(dohm, 'script_dir', temporary), \
+                    patch.object(dohm, 'root_dir', temporary), \
+                    patch.object(backend, 'ROOT', root), \
+                    patch.object(backend, 'command'), \
+                    patch.object(data.globals, 'wait_cool_cpu'), \
+                    patch.object(backend, 'model', side_effect=ValueError('Captured restraints')) as model:
+                with self.assertRaisesRegex(ValueError, 'Captured restraints'):
+                    dohm.main(['OR10H3', '--template', f'tpl={template}'])
+
+            contacts = [line for line in model.call_args.args[5]
+                        if line.startswith('contact soft 261 OH 181 ')]
+            self.assertCountEqual(contacts, ['contact soft 261 OH 181 NE2 2.25 2.75 16.0',
+                                             'contact soft 261 OH 181 CD2 2.5 3.5 4.0'])
+
     def test_dohm_can_postprocess_without_an_inactive_model(self):
         for name in ('reec','modeller'):
             events,_ = self.exercise(dohm,name,no_inactive=True)

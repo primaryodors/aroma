@@ -792,7 +792,7 @@ def _main(options):
                         atom45_51c = "CD"
                     elif data.protutils.aalet_at_resno(rcpid, bw45_51) == 'H':
                         atom45_51 = "NE2"
-                        atom45_51c = "CD"
+                        atom45_51c = "CD2"
                     elif data.protutils.aalet_at_resno(rcpid, bw45_51) == 'N':
                         atom45_51 = "OD1"
                         atom45_51c = "CG"
