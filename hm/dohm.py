@@ -254,7 +254,8 @@ def process_model(rcpid, fam, famno, famsub, output_pdb, best_pdb, tplsused,
 
         phew_path = str(Path(script_dir) / f"{rcpid}.hm.phew")
         with open(phew_path, "w") as f:
-            f.write(phew_script)
+            # PHEW matches jump labels from the start of the line.
+            f.write("\n".join(line.lstrip(" \t") for line in phew_script.splitlines()) + "\n")
 
         # 9. Adapt output file for AromaDock compatibility
         print("Running orientation and internal coordinates...", file=sys.stderr)

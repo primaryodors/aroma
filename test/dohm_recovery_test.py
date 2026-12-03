@@ -2,6 +2,7 @@ import json
 import hashlib
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 from types import SimpleNamespace
@@ -12,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'hm'))
 import dohm
 import hm_recovery as recovery
+from data.disulfides import pdb_disulfides
 from reec_backend import CandidateRejected, parser
 
 
@@ -49,6 +51,28 @@ class BatchRecoveryTest(unittest.TestCase):
                     dohm.main(['OR52E8', '--output', str(output)])
             self.assertEqual(output.read_bytes(), (ROOT / 'testdata/reec-small.pdb').read_bytes())
             self.assertFalse(Path(str(output)+'.json').exists())
+
+    def test_phew_skips_a_distant_disulfide_and_connects_a_close_pair(self):
+        source = ROOT / 'pdbs/OR2/OR2AT4.inactive.pdb'
+        dohm.pu.load_prots()
+        self.addCleanup(os.chdir, Path.cwd())
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / 'active.pdb'
+
+            def run_orientation(command, *, check):
+                if command[1].endswith('.hm.phew'):
+                    result = subprocess.run(command, capture_output=True, text=True, timeout=30)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+            with patch.object(dohm, 'script_dir', temporary), \
+                    patch.object(dohm.pu, 'ensure_bw_metadata'), \
+                    patch.object(dohm, 'subprocess', SimpleNamespace(run=run_orientation)), \
+                    patch.object(dohm, 'finalize'):
+                # Family 50 bypasses side-chain adjustments in this fixture.
+                dohm.process_model('OR2AT4', 'OR2', 50, 'OR2AT', output, source, 'test fixture',
+                                   [6, 102], [114, 184], [6, 102], [114, 184])
+
+            self.assertEqual(pdb_disulfides(output), [(102, 184)])
 
     def test_invalid_validated_source_is_repaired_before_publication(self):
         old_argv, old_cwd = sys.argv[:], Path.cwd()
