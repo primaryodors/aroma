@@ -154,7 +154,10 @@ class SharedWorkflow(unittest.TestCase):
                 events.append('finalize')
                 text = Path(path).read_text()
                 self.assertIn('SHARED PHEW', text)
-                self.assertIn('SHARED IC', text)
+                if module is dohm or backend_name == 'modeller':
+                    self.assertIn('SHARED IC', text)
+                else:
+                    self.assertNotIn('SHARED IC', text)
                 if events.count('finalize') <= reject_post:
                     events.append('rejected')
                     raise backend.CandidateRejected('Test postprocessing rejected')
@@ -338,9 +341,12 @@ class SharedWorkflow(unittest.TestCase):
     def test_validated_processing_failure_restores_previous_output(self):
         self.exercise(dohm, 'reec', fail_post=True, trusted=True)
 
-    def test_fixfail_shared_tail_and_restraints(self):
-        results = [self.exercise(fixfail, name) for name in ('reec', 'modeller')]
-        self.assertEqual(results[0], results[1])
+    def test_fixfail_backend_postprocessing_and_shared_restraints(self):
+        reec_events, reec_restraints = self.exercise(fixfail, 'reec')
+        modeller_events, modeller_restraints = self.exercise(fixfail, 'modeller')
+        self.assertEqual(reec_events, ['model', 'phew', 'finalize'])
+        self.assertEqual(modeller_events, ['model', 'phew', 'ic', 'finalize'])
+        self.assertEqual(reec_restraints, modeller_restraints)
 
     def test_fixfail_reset_fit_predock_and_retries(self):
         for name in ('reec', 'modeller'):
