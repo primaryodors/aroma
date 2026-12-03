@@ -100,6 +100,7 @@ if (@$_REQUEST['view'] == "dock")
     $wid = 602; $hei = 420; $scale = floatval($wid) / 20;
     $resradius = 25;
     $capos = [];
+    $protein_positions = [];
     $ligapos = [];
     $diagram_ligand_positions = [];
     $ligcen = [0,0,0];
@@ -122,8 +123,14 @@ if (@$_REQUEST['view'] == "dock")
     {
         if (substr($ln, 0, 6) == "Pose: ") { $poseno = intval(substr($ln, 6)); continue; }
         if ($poseno != intval($n)) continue;
-        if (substr($ln, 0, 4) == "ATOM" && trim(substr($ln, 12, 4)) == "CA")
-            $capos[intval(substr($ln, 22, 4))] = [floatval(substr($ln,30,8)),floatval(substr($ln,38,8)),floatval(substr($ln,46,8))];
+        if (substr($ln, 0, 4) == "ATOM")
+        {
+            $resno = intval(substr($ln, 22, 4));
+            $aname = trim(substr($ln, 12, 4));
+            $point = [floatval(substr($ln,30,8)),floatval(substr($ln,38,8)),floatval(substr($ln,46,8))];
+            $protein_positions[$resno][$aname] = $point;
+            if ($aname == 'CA') $capos[$resno] = $point;
+        }
         else if (substr($ln, 0, 6) == "HETATM")
         {
             $aname = trim(substr($ln, 12, 4));
@@ -282,17 +289,6 @@ if (@$_REQUEST['view'] == "dock")
         }
     }
     $ligrot3 = [0, 0, 10000, $besttheta];
-    foreach ($ligapos as $aname => $xyz)
-    {
-        // 3D rotation
-        $xyz = rotate3D($xyz, $ligcen, $ligrot1, $ligrot1[3]);
-        $xyz = rotate3D($xyz, $ligcen, $ligrot2, $ligrot2[3]);
-        list($x, $y, $z) = $xyz;
-
-        $cx = intval($wid/2 + ($x - $ligcen[0])*$scale);
-        $cy = intval($hei/2 + ($z - $ligcen[2])*$scale);
-        $ligaxy[$aname] = rotate3D([$cx, $cy, 0], [$wid/2, $hei/2, 0], $ligrot3, $ligrot3[3]);
-    }
 
     // $c = str_replace("	var lligbs = get_ligbs_from_orid();\n", $ligbs, $c);
     $c = str_replace("var literal_pdb = false;\n", "var literal_pdb = `$txt`;\n", $c);
@@ -525,67 +521,6 @@ dockdata;
                         }
                     }
 
-                    // BRING RESIDUES CLOSER TO INTERACTING ATOMS
-                    foreach ($rescxy as $bw => $cxy)
-                    {
-                        if (!isset($bsrintera[$bw])) continue;
-                        if (!is_array($bsrintera[$bw])) continue;
-                        foreach (array_keys($bsrintera[$bw]) as $aname)
-                        {
-                            if (isset($ligaxy[$aname]))
-                            {
-                                $rescxy[$bw][0] += ($ligaxy[$aname][0] - $cxy[0]) / 3;
-                                $rescxy[$bw][1] += ($ligaxy[$aname][1] - $cxy[1]) / 3;
-                            }
-                        }
-                    }
-
-                    // MOVE RESIDUES TO TIDY LOCATIONS
-                    for ($respositer=0; $respositer<503; $respositer++)
-                    {
-                        foreach ($rescxy as $bw => $cxy)
-                        {
-                            $nessamo = false;
-                            $nessamd = 1e9;
-                            $nessamxy = [0,0];
-
-                            foreach ($ligaxy as $aname => $lxy)
-                            {
-                                $r = get_2d_distance($cxy, $lxy);
-                                if ($r < $nessamd)
-                                {
-                                    $nessamd = $r;
-                                    $nessamo = $aname;
-                                    $nessamxy = $lxy;
-                                }
-                            }
-
-                            if ($nessamo)
-                            {
-                                $r = get_2d_distance($nessamxy, $cxy);
-                                $r1 = get_2d_distance([$wid/2, $hei/2], $cxy);
-                                $adjustment = ($r1 > $r) ? [ $wid/2 - $cxy[0], $hei/2 - $cxy[1] ] : [ $nessamxy[0] - $cxy[0], $nessamxy[1] - $cxy[1] ];
-                                $d = ($r1 > $r) ? ($nessamd - 53) : ($r1 - 123);
-                                $adjustment[0] *= $d / $r / 3;
-                                $adjustment[1] *= $d / $r / 3;
-
-                                $rescxy[$bw] = [ $cxy[0]+$adjustment[0], $cxy[1]+$adjustment[1] ];
-                            }
-
-                            foreach ($rescxy as $ne => $vcu)
-                            {
-                                if ($ne == $bw) continue;
-                                $r = get_2d_distance($cxy, $vcu);
-                                if ($r < 65)
-                                {
-                                    $adjustment = [ ($vcu[0]-$cxy[0])*10.0/$r, ($vcu[1]-$cxy[1])*10.0/$r ];
-                                    $rescxy[$bw] = [ $cxy[0]-$adjustment[0], $cxy[1]-$adjustment[1] ];
-                                    $rescxy[$ne] = [ $vcu[0]+$adjustment[0], $vcu[1]+$adjustment[1] ];
-                                }
-                            }
-                        }
-                    }
-
                     $diagram_residues = [];
                     foreach ($rescxy as $bw => $point)
                     {
@@ -595,9 +530,29 @@ dockdata;
                     $diagram_interactions = [];
                     foreach ($bsrintera as $bw => $contacts)
                         foreach ($contacts as $atom => $contact)
-                            if (isset($rescxy[$bw]) && isset($diagram_projected[$atom]))
-                                $diagram_interactions[] = ['residue'=>(string)$bw, 'atom'=>$atom,
-                                    'type'=>$contact[1], 'energy'=>$contact[0], 'proteinAtom'=>$contact[2]];
+                        {
+                            if (!isset($diagram_residues[$bw], $diagram_projected[$atom])) continue;
+                            $resno = $diagram_residues[$bw]['number'];
+                            $partner = $protein_positions[$resno][$contact[2]] ?? null;
+                            $distance = $partner ? get_3d_distance($partner, $diagram_ligand_positions[$atom]) : null;
+                            $diagram_interactions[] = ['residue'=>(string)$bw, 'atom'=>$atom,
+                                'type'=>$contact[1], 'energy'=>$contact[0], 'proteinAtom'=>$contact[2], 'distance'=>$distance];
+                            if ($distance !== null && $distance < ($diagram_residues[$bw]['distance'] ?? INF))
+                                $diagram_residues[$bw]['distance'] = $distance;
+                        }
+                    $ligand_heavy = array_filter($diagram_ligand_positions, fn($atom) => !preg_match('/^H\d+$/', $atom), ARRAY_FILTER_USE_KEY);
+                    foreach ($diagram_residues as $bw => $residue)
+                    {
+                        if (isset($residue['distance'])) continue;
+                        $closest = INF;
+                        foreach ($protein_positions[$residue['number']] ?? [] as $atom => $xyz)
+                        {
+                            if (preg_match('/^\d*H/', $atom)) continue;
+                            foreach ($ligand_heavy as $ligand_xyz)
+                                $closest = min($closest, get_3d_distance($xyz, $ligand_xyz));
+                        }
+                        if (is_finite($closest)) $diagram_residues[$bw]['distance'] = $closest;
+                    }
                     $structure_name = $o['full_name'] ?? $odor;
                     $pose_pattern = '/^Pose: '.intval($n).'[ \t]*\R(.*?)(?=^Pose:|\z)/ms';
                     if (preg_match($pose_pattern, $txt, $pose_block)

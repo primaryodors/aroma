@@ -200,11 +200,91 @@
         for (const item of interactions) if (!anchors[item.atom]) throw new Error('Interaction atom is absent from the ligand depiction: '+item.atom);
         return {svg,matrix,anchors,names,ions,linkAtoms};
     }
+    function contactAnchor(drawn, item) {
+        return drawn.anchors[drawn.linkAtoms[item.residue+':'+item.atom] || item.atom];
+    }
+    function placeResidues(residues, interactions, drawn, obstacles) {
+        const entries=Object.entries(residues);
+        if (!entries.length) return {};
+        const atoms=drawn.names.map(name=>drawn.anchors[name]).filter(Boolean);
+        if (!atoms.length || atoms.some(point=>!point.every(Number.isFinite))) throw new Error('Invalid ligand coordinates.');
+        const xs=atoms.map(point=>point[0]), ys=atoms.map(point=>point[1]);
+        const width=Math.max(...xs)-Math.min(...xs), height=Math.max(...ys)-Math.min(...ys);
+        const cx=Math.min(...xs)+width/2, cy=Math.min(...ys)+height/2;
+        const bearing=([x,y])=>Math.atan2(y-cy,x-cx);
+        const contacts=new Map();
+        for (const item of interactions) {
+            const anchor=contactAnchor(drawn,item), weight=Math.abs(item.energy)||1;
+            const group=contacts.get(item.residue)||{x:0,y:0,weight:0};
+            group.x+=weight*anchor[0]; group.y+=weight*anchor[1]; group.weight+=weight;
+            if (Number.isFinite(item.distance) && item.distance<(group.nearest?.distance??Infinity))
+                group.nearest={anchor,distance:item.distance};
+            contacts.set(item.residue,group);
+        }
+        const labels=entries.map(([id,residue])=>{
+            const contact=contacts.get(id);
+            const original=bearing([residue.x,residue.y]);
+            const anchor=contact ? [contact.x/contact.weight,contact.y/contact.weight] : [cx,cy];
+            const angle=Math.hypot(anchor[0]-cx,anchor[1]-cy)>1 ? bearing(anchor) : original;
+            return {id,residue,angle,original,weight:contact ? 3 : 1,nearest:contact?.nearest?.anchor};
+        }).sort((a,b)=>a.angle-b.angle || a.original-b.original);
+        const count=labels.length, step=2*Math.PI/count;
+        // The smaller radius sets the minimum clearance between adjacent circles.
+        const minRadius=57/(2*Math.sin(Math.PI/Math.max(2,count)));
+        const rx=Math.max(minRadius,width/2+40), ry=Math.max(minRadius,height/2+40);
+        const clear=([x,y])=>obstacles.every(([left,top,right,bottom])=>
+            Math.hypot(x-Math.max(left,Math.min(x,right)),y-Math.max(top,Math.min(y,bottom)))>33);
+        for (let padding=0;;padding+=4) {
+            let best, bestScore=Infinity;
+            for (let phase=0;phase<8;phase++) {
+                const slots=labels.map((_,i)=>{
+                    const angle=(i+phase/8)*step;
+                    return [cx+(rx+padding)*Math.cos(angle),cy+(ry+padding)*Math.sin(angle)];
+                });
+                if (!slots.every(clear)) continue;
+                const angles=slots.map(bearing);
+                // Keep the order of the contacts around the ligand while choosing the ring's rotation.
+                for (let shift=0;shift<count;shift++) {
+                    const score=labels.reduce((sum,label,i)=>
+                        sum+label.weight*(1-Math.cos(label.angle-angles[(i+shift)%count])),0);
+                    if (score<bestScore) { best={slots,shift}; bestScore=score; }
+                }
+            }
+            if (!best) continue;
+            const positions=labels.map((_,i)=>best.slots[(i+best.shift)%count]);
+            const closestFirst=labels.map((label,i)=>({label,i})).sort((a,b)=>
+                (a.label.residue.distance??Infinity)-(b.label.residue.distance??Infinity));
+            // Adjust each circle along its ray, allowing room for the ligand and other labels.
+            for (const {label,i} of closestFirst) {
+                const [x,y]=positions[i];
+                const dx=x-cx, dy=y-cy, distance=Math.hypot(dx,dy);
+                const measured=Number.isFinite(label.residue.distance);
+                const preferred=measured ? Math.min(102,32+15*Math.max(0,label.residue.distance-1.5)) : 0;
+                const endpoints=label.nearest ? [label.nearest] : atoms;
+                const error=([px,py])=>Math.abs(preferred-Math.min(...endpoints.map(([ax,ay])=>Math.hypot(px-ax,py-ay))));
+                let bestError=error(positions[i]);
+                for (const direction of measured ? [-1,1] : [-1]) {
+                    const limit=direction<0 ? Math.min(48,distance-35) : 36;
+                    for (let offset=4;offset<=limit;offset+=4) {
+                        const scale=1+direction*offset/distance, point=[cx+dx*scale,cy+dy*scale];
+                        if (!clear(point) || positions.some(([px,py],j)=>
+                            j!==i && Math.hypot(px-point[0],py-point[1])<=56)) break;
+                        const candidateError=error(point);
+                        if (candidateError<bestError) { positions[i]=point; bestError=candidateError; }
+                    }
+                }
+            }
+            return Object.fromEntries(labels.map(({id,residue},i)=>{
+                const [x,y]=positions[i];
+                return [id,{...residue,x,y}];
+            }));
+        }
+    }
+    const distanceLabel=distance=>Number.isFinite(distance) ? ' ('+distance.toFixed(1)+' Å)' : '';
     function render(host, data) {
         const ns='http://www.w3.org/2000/svg';
         const node=(tag,attributes={},text) => {const result=document.createElementNS(ns,tag); for(const [key,value] of Object.entries(attributes)) result.setAttribute(key,value); if(text!==undefined) result.textContent=text; return result;};
         try {
-            data={...data,residues:Object.fromEntries(Object.entries(data.residues).map(([key,value])=>[key,{...value}]))};
             const source=data.sdf || cachedFallback(data.smiles,data.positions,root.OCL);
             const id=host.id+'-ligand', drawn=depiction(source,data.projected,data.interactions,root.OCL,id);
             const svg=node('svg',{xmlns:ns,role:'img','aria-labelledby':host.id+'-title '+host.id+'-description'});
@@ -212,7 +292,7 @@
             svg.append(node('desc',{id:host.id+'-description'},'Chemical ligand depiction with receptor residues at their dock diagram positions. '+data.interactions.map(i=>i.residue+' to '+i.atom+': '+i.type).join('; ')));
             const drawInteractions=() => { for (const item of data.interactions) {
                 const residue=data.residues[item.residue]; if (!residue) continue;
-                const start=drawn.anchors[drawn.linkAtoms[item.residue+':'+item.atom]||item.atom], distance=Math.hypot(residue.x-start[0],residue.y-start[1]);
+                const start=contactAnchor(drawn,item), distance=Math.hypot(residue.x-start[0],residue.y-start[1]);
                 if (distance<1) continue;
                 const end=[residue.x+(start[0]-residue.x)*25/distance,residue.y+(start[1]-residue.y)*25/distance];
                 const patterns={hbond:'6 3',ionic:'2 3',pi:'7 3 2 3',polarpi:'5 3',mcoord:'5 3',covalent:''};
@@ -221,8 +301,9 @@
                     'data-ligand-atom':item.atom,'data-residue':item.residue});
                 const linked=drawn.linkAtoms[item.residue+':'+item.atom];
                 if(linked) line.setAttribute('data-protein-atom',item.proteinAtom);
-                line.append(node('title',{},linked ? item.atom+'=N – '+item.residue+':'+item.proteinAtom+' (Schiff linkage)'
-                    : item.residue+' – '+item.atom+': '+item.type)); svg.insertBefore(line,svg.querySelector('.dock-ligand'));
+                const title=linked ? item.atom+'=N – '+item.residue+':'+item.proteinAtom+' (Schiff linkage)'
+                    : item.residue+' – '+item.atom+': '+item.type;
+                line.append(node('title',{},title+distanceLabel(item.distance))); svg.insertBefore(line,svg.querySelector('.dock-ligand'));
             }};
             const group=node('g',{transform:'matrix('+drawn.matrix.join(' ')+')',class:'dock-ligand'});
             const parsed=new DOMParser().parseFromString(drawn.svg,'image/svg+xml').documentElement;
@@ -246,29 +327,18 @@
                 label.append(node('title',{},ion.name)); svg.append(label);
             }
             host.replaceChildren(svg);
-            const obstacles=[];
+            const obstacles=drawn.ions.map(({point:[x,y]})=>[x-10,y-18,x+10,y+5]);
             for (const element of group.querySelectorAll('line,text,path,polygon,polyline')) {
                 if(element.classList.contains('event')) continue;
                 const box=element.getBBox(), m=drawn.matrix;
                 const a=transform([box.x,box.y],m), b=transform([box.x+box.width,box.y+box.height],m);
                 obstacles.push([a[0]-5,a[1]-5,b[0]+5,b[1]+5]);
             }
-            const placed=[];
-            for (const residue of Object.values(data.residues)) {
-                const original=[residue.x,residue.y];
-                const clear=(x,y)=>obstacles.every(b=>Math.hypot(x-Math.max(b[0],Math.min(x,b[2])),y-Math.max(b[1],Math.min(y,b[3])))>33)
-                    && placed.every(p=>Math.hypot(x-p[0],y-p[1])>56);
-                if(!clear(...original)) {
-                    search: for(let radius=4;radius<2000;radius+=4) for(let step=0;step<64;step++) {
-                        const angle=step*Math.PI/32, x=original[0]+radius*Math.cos(angle), y=original[1]+radius*Math.sin(angle);
-                        if(clear(x,y)) {residue.x=x;residue.y=y;break search;}
-                    }
-                }
-                placed.push([residue.x,residue.y]);
-            }
+            data={...data,residues:placeResidues(data.residues,data.interactions,drawn,obstacles)};
             drawInteractions();
             for (const [bw,residue] of Object.entries(data.residues)) {
                 const color=residueColors[residue.letter]||colors.text, g=node('g',{class:'show'+bw.replace('.','x')});
+                if (Number.isFinite(residue.distance)) g.append(node('title',{},residue.letter+residue.number+distanceLabel(residue.distance)));
                 g.append(node('circle',{cx:residue.x,cy:residue.y,r:25,fill:background,stroke:color,'stroke-width':1.5}));
                 g.append(node('text',{x:residue.x,y:residue.y-3,fill:color,'text-anchor':'middle','font-size':12},bw));
                 g.append(node('text',{x:residue.x,y:residue.y+11,fill:color,'text-anchor':'middle','font-size':12},residue.letter+residue.number)); svg.append(g);
@@ -280,13 +350,13 @@
             svg.insertBefore(node('rect',{x,y,width,height,fill:background}),svg.children[2]||null);
             host.replaceChildren(svg);
             const legend=document.createElement('p'); legend.className='dock-diagram-legend';
-            legend.textContent='Interactions: long dashes — hydrogen bonds; short dashes — ionic contacts; dash-dot — π contacts; medium dashes — metal/polar–π contacts; fine dots — other contacts; solid — covalent contacts. Hover for atom names and interaction types.';
+            legend.textContent='Interactions: long dashes — hydrogen bonds; short dashes — ionic contacts; dash-dot — π contacts; medium dashes — metal/polar–π contacts; fine dots — other contacts; solid — covalent contacts. Hover for atom names, interaction types, and 3D distances.';
             host.append(legend);
         } catch (error) {
             host.textContent='2D ligand diagram unavailable: '+error.message; host.setAttribute('role','status');
         }
     }
-    const api={background,colors,residueColors,contrast,readable,parseMolfile,align,transform,cachedFallback,depiction,render};
+    const api={background,colors,residueColors,contrast,readable,parseMolfile,align,transform,cachedFallback,depiction,placeResidues,render};
     if(typeof module!=='undefined' && module.exports) module.exports=api;
     root.DockDiagram=api;
 })(typeof window==='undefined'?globalThis:window);

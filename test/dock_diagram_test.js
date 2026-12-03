@@ -23,6 +23,25 @@ for (const name of Object.keys(points)) {
     assert.ok(Math.hypot(actual[0]-projected[name][0],actual[1]-projected[name][1])<1e-8);
 }
 
+const anchors={O1:[100,150],C2:[150,150],C3:[200,150]};
+const residues={ser:{x:340,y:200},asn:{x:320,y:100},val:{x:30,y:150},ala:{x:150,y:290}};
+const interactions=[{residue:'ser',atom:'O1',energy:-3},{residue:'asn',atom:'O1',energy:-2},
+    {residue:'val',atom:'C3',energy:-2}];
+const placed=diagram.placeResidues(residues,interactions,{anchors,names:Object.keys(anchors),linkAtoms:{}},[[95,145,205,155]]);
+assert.ok(placed.ser.x<150 && placed.asn.x<150,'Oxygen contacts stay on the oxygen side.');
+assert.ok(placed.val.x>200,'Carbon contacts stay on the carbon side.');
+assert.ok(placed.ala.y>150,'Residues without a contact retain their projected side.');
+const circles=Object.values(placed);
+for (const [i,a] of circles.entries())
+    for (const b of circles.slice(i+1)) assert.ok(Math.hypot(a.x-b.x,a.y-b.y)>56);
+
+const measured=diagram.placeResidues({near:{x:60,y:150,distance:2.5},far:{x:240,y:150,distance:5}},
+    [{residue:'near',atom:'O1',distance:2.5},{residue:'far',atom:'C3',distance:5}],
+    {anchors,names:Object.keys(anchors),linkAtoms:{}},[[95,145,205,155]]);
+const nearGap=Math.hypot(measured.near.x-anchors.O1[0],measured.near.y-anchors.O1[1]);
+const farGap=Math.hypot(measured.far.x-anchors.C3[0],measured.far.y-anchors.C3[1]);
+assert.ok(farGap>nearGap+20,'Longer 3D contacts give the circle more space from its atom.');
+
 if (process.argv[2]) {
     const OCL=require(process.argv[2]);
     const sources=['sdf/phenethyl_alcohol.sdf','testdata/benzyl_salicylate_contact.sdf','testdata/hydroxy_acid_contact.sdf',
