@@ -788,7 +788,15 @@ def main(argv=None):
         if odor:
             cmd = repair_dock_command(protid, odor, mode)
             data.globals.wait_cool_cpu()
-            subprocess.run(cmd, check=True)
+            try:
+                subprocess.run(cmd, check=True)
+            except subprocess.CalledProcessError as exc:
+                reason = f'Redock failed with exit status {exc.returncode}'
+                record('dock_failed', reason)
+                print(f'Attempt {tries}/{limit or "unbounded"}: {reason}', file=sys.stderr, flush=True)
+                if 'loop' not in options.legacy:
+                    break
+                continue
 
         dock_success = False
         if dockfile.exists() and dockfile.stat().st_mtime_ns != previous_dock:

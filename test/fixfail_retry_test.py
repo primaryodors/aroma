@@ -4,6 +4,7 @@ import io
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 from types import SimpleNamespace
@@ -41,7 +42,7 @@ class FixfailRetryTest(unittest.TestCase):
                 with self.assertRaises(CandidateRejected):
                     modeling_backend.repair_rejected_candidate('TAAR5',candidate,SimpleNamespace())
 
-    def exercise(self, phase, rejected, cap=None):
+    def exercise(self, phase, rejected, cap=None, action='loop'):
         previous=Path.cwd();argv=sys.argv[:]
         try:
             with tempfile.TemporaryDirectory() as temporary:
@@ -54,7 +55,7 @@ class FixfailRetryTest(unittest.TestCase):
                 calls=[]
                 def construct(cls, env, **kwargs):
                     if len(calls)>rejected:raise AssertionError('Unexpected extra attempt')
-                    if calls:
+                    if calls and phase != 'dock':
                         self.assertEqual(destination.read_bytes(),prior)
                         self.assertFalse(json.loads(sidecar.read_text())['valid'])
                     settings={'seed':env.options.seed,'iterations':env.options.iterations,
@@ -78,6 +79,23 @@ class FixfailRetryTest(unittest.TestCase):
                     output.write_bytes(b'REMARK accepted fresh model\n'+prior)
                     Path(str(output)+'.json').write_text('{"valid":true}\n')
                 arguments=['TAAR5',str(destination),'--template',str(destination)]
+                dockfile = root/'out/TAAR/TAAR5/TAAR5~N-methylpiperidine.active.dock'
+                if phase == 'dock':
+                    dockfile.parent.mkdir(parents=True)
+                    source = dockfile.with_suffix('.model1.pdb')
+                    source.write_bytes(prior)
+                    (root/'data').mkdir()
+                    (root/'data/cavopts.json').write_text('[]')
+                    arguments[1:2] = [str(source), action]
+
+                def run(command, *, check):
+                    if command[:2] == ['/bin/bash', './dock.sh']:
+                        # A failed command can still leave a partly written report.
+                        dockfile.write_text('4 pose(s) found.\nTotal: -12\n')
+                        if len(calls) <= rejected:
+                            self.assertTrue(check)
+                            raise subprocess.CalledProcessError(1, command)
+
                 if cap is not None:arguments+=['--max-attempts',str(cap)]
                 capture=io.StringIO()
                 with patch.object(fixfail,'root_dir',str(root)), \
@@ -87,7 +105,8 @@ class FixfailRetryTest(unittest.TestCase):
                      patch.object(fixfail,'repair_reshape_script',return_value=None), \
                      patch.object(fixfail,'construct',side_effect=construct), \
                      patch.object(fixfail,'finalize',side_effect=finalize), \
-                     patch.object(fixfail.subprocess,'run'), \
+                     patch.object(fixfail.subprocess,'run',side_effect=run), \
+                     patch.object(fixfail,'generate_prepared_output'), \
                      patch('modeling_backend.custom_alignment',return_value=(hm/'model.ali',['template='+str(destination)],'')), \
                      patch('data.globals.wait_cool_cpu'), \
                      patch('data.protutils.ensure_bw_metadata'), \
@@ -118,6 +137,21 @@ class FixfailRetryTest(unittest.TestCase):
         self.assertEqual(code,2);self.assertFalse(accepted)
         self.assertEqual(len(calls),1);self.assertIn('FAILED',log)
         self.assertEqual([r['status'] for r in attempts],['rejected'])
+
+    def test_failed_redock_retries_and_ignores_its_partial_report(self):
+        code, calls, attempts, _, _ = self.exercise('dock', 1, cap=2)
+        self.assertEqual(code, 0)
+        self.assertEqual([c['seed'] for c in calls], [0, 1])
+        self.assertEqual([r['status'] for r in attempts], ['dock_failed', 'success'])
+        self.assertIn('exit status 1', attempts[0]['reason'])
+
+    def test_failed_redock_stops_at_attempt_cap_or_after_single_dock(self):
+        for action, cap in [('loop', 1), ('dock', None)]:
+            with self.subTest(action=action):
+                code, calls, attempts, _, _ = self.exercise('dock', 1, cap=cap, action=action)
+                self.assertEqual(code, 2)
+                self.assertEqual(len(calls), 1)
+                self.assertEqual([r['status'] for r in attempts], ['dock_failed'])
 
 
 if __name__=='__main__':

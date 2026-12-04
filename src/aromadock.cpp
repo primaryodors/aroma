@@ -4110,11 +4110,13 @@ _try_again:
                 }
 
                 #if reuse_best_pose
+                // Metal pairing can remove a proton from the saved ligand.
                 if (aa_best_pose
                     && !pathnodes
                     && ligand_best_pose[isono].has_data()
                     && !ligand->glued_to_mol()
                     && frand(0,1) <= reuse_pose_probability
+                    && ligand_best_pose[isono].matches_atom_layout(ligand)
                    )
                 {
                     n = protein->get_end_resno();

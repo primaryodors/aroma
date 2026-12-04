@@ -395,6 +395,17 @@ void Pose::copy_state(Molecule* m)
     nsaved_atom = i;
 }
 
+bool Pose::matches_atom_layout(const Molecule* molecule) const
+{
+    if (!nsaved_atom || !molecule || nsaved_atom != molecule->get_atom_count()) return false;
+    for (int i = 0; i < nsaved_atom; i++)
+    {
+        const Atom* atom = molecule->atoms[i];
+        if (saved_atom_Z[i] != atom->Z || strcmp(saved_atom_name[i], atom->name)) return false;
+    }
+    return true;
+}
+
 void Pose::restore_state(Molecule* m, bool ap)
 {
     if (!m || !m->atoms || !nsaved_atom) return;

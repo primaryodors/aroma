@@ -36,5 +36,16 @@ int main()
     p.copy_state(&m);
     p.reset();
     assert(!p.has_data());
+
+    Molecule thiol;
+    thiol.from_smiles("CS", false);
+    Molecule thiolate(thiol);
+    Atom* proton = thiolate.get_atom("S2")->is_bonded_to("H");
+    assert(proton && thiolate.deprotonate(proton));
+    Pose thiolate_pose(&thiolate);
+    assert(!thiolate_pose.matches_atom_layout(&thiol));
+    Molecule other_thiolate(thiolate);
+    assert(thiolate_pose.matches_atom_layout(&other_thiolate));
+
     puts("Pose storage passed.");
 }
