@@ -36,6 +36,26 @@ class RepairReshapeTest(unittest.TestCase):
             self.assertEqual(candidate, source)
             self.assertFalse(odor)
 
+    def test_ligand_reference_uses_the_isomer_for_the_selected_pose(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / 'OR1A1~Example_aldehyde.active.model2.pdb'
+            cache = root / 'sdf'
+            cache.mkdir()
+            generic = cache / 'Example_aldehyde.sdf'
+            generic.touch()
+            selected = cache / 'second-Example_aldehyde.sdf'
+            selected.touch()
+            odor = {'full_name': 'Example aldehyde'}
+            with patch.object(fixfail, 'root_dir', str(root)):
+                self.assertEqual(fixfail.repair_ligand_reference(source, odor), generic)
+                (root / 'OR1A1~Example_aldehyde.active.dock').write_text(
+                    'Pose: 1\nNode: 0\nIsomer: first-Example aldehyde\n'
+                    'Pose: 2\nNode: 0\nIsomer: second-Example aldehyde\n')
+                self.assertEqual(fixfail.repair_ligand_reference(source, odor), selected)
+                selected.unlink()
+                self.assertIsNone(fixfail.repair_ligand_reference(source, odor))
+
     def test_family_scripts_and_missing_script_fallback(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

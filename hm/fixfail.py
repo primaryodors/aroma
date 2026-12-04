@@ -93,6 +93,32 @@ def repair_input(input_arg, protid, family, mode):
     return None, odor
 
 
+def repair_ligand_reference(input_pdb, odor):
+    """Use the cached structure for the isomer that produced a docked pose."""
+    if not odor:
+        return None
+    name = odor['full_name']
+    path = Path(input_pdb)
+    model = re.fullmatch(r'(.+)\.model([1-9][0-9]*)\.pdb', path.name)
+    if model:
+        report = path.with_name(model[1] + '.dock')
+        if report.is_file():
+            selected = False
+            with report.open() as stream:
+                for line in stream:
+                    if line.startswith('Pose: '):
+                        if selected:
+                            break
+                        selected = line[6:].strip() == model[2]
+                    elif selected and line.startswith('Isomer: '):
+                        name = line[8:].strip()
+                        break
+    if not name or '/' in name or '\\' in name:
+        raise ValueError('Invalid ligand name in dock report')
+    cached = Path(root_dir) / 'sdf' / (name.replace(' ', '_') + '.sdf')
+    return cached if cached.is_file() else None
+
+
 def main(argv=None):
     options = backend_options(sys.argv[1:] if argv is None else argv, repair=True)
     options.repair_rejected = True
@@ -234,11 +260,7 @@ def main(argv=None):
     log_root.mkdir(parents=True, exist_ok=True)
     run_dir = Path(tempfile.mkdtemp(prefix=f'{protid}-fixfail-', dir=log_root))
     attempt_log = run_dir / 'attempts.json'
-    ligand_reference = None
-    if odor:
-        cached = Path(root_dir) / 'sdf' / (odor['full_name'].replace(' ', '_')+'.sdf')
-        if cached.is_file():
-            ligand_reference = cached
+    ligand_reference = repair_ligand_reference(inppdb, odor)
     adducts = schiff.discover(inppdb, ligand_reference)
     if adducts and options.backend != 'reec':
         raise ValueError('Schiff-linked repair requires the REEC backend; MODELLER covalent topology is not configured')
@@ -595,7 +617,23 @@ def main(argv=None):
         # tpls = " ".join(list(set(tpls.split(" "))))
         # print(legal)
         # print(tpls)
-        if "8uy0" in tplsfttls: fix8uy0 = "BRIDGE DE45.51 Y6.55"
+        bridge_456 = ""
+        # REEC already restrains this contact in Schiff repairs, and PHEW can repack the bonded lysine.
+        if not adducts:
+            if "8uy0" in tplsfttls: fix8uy0 = "BRIDGE DE45.51 Y6.55"
+            bridge_456 = """
+            LET %y6 = 0
+            LET $atom6 = "OH"
+            IF $6.55 = "Y" THEN LET %y6 = %6.55
+            IF $6.55 = "H" THEN LET %y6 = %6.55
+            IF $6.55 = "H" THEN LET $atom6 = "NE2"
+            LET %de45 = 0
+            IF $45.51 = "D" OR $45.51 = "E" THEN LET %de45 = %45.51
+            IF NOT %y6 THEN GOTO _no_456_contact
+            IF NOT %de45 THEN GOTO _no_456_contact
+            BRIDGE %y6 %de45
+            _no_456_contact:
+            """
         print(f"Templates: {tplsfttls}")
         a = construct(AromaReceptorModel, env,
                                 references        = (os.path.join(root_dir, origpdb),),
@@ -663,17 +701,7 @@ def main(argv=None):
             {disulfide_code}
             HYDRO
 
-            LET %y6 = 0
-            LET $atom6 = "OH"
-            IF $6.55 = "Y" THEN LET %y6 = %6.55
-            IF $6.55 = "H" THEN LET %y6 = %6.55
-            IF $6.55 = "H" THEN LET $atom6 = "NE2"
-            LET %de45 = 0
-            IF $45.51 = "D" OR $45.51 = "E" THEN LET %de45 = %45.51
-            IF NOT %y6 THEN GOTO _no_456_contact
-            IF NOT %de45 THEN GOTO _no_456_contact
-            BRIDGE %y6 %de45
-            _no_456_contact:
+            {bridge_456}
 
             IF $5.42 != "C" OR $5.43 != "C" GOTO _not_Cu_binding_site
             IF $5.39 != "M" GOTO _not_Cu_539
