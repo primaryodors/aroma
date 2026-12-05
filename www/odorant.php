@@ -4,31 +4,9 @@ require_once("../data/protutils.php");
 require_once("../data/odorutils.php");
 require_once("receptor_notes.php");
 require_once("dlmenu.php");
+require_once("pair_display.php");
 
 $lrefs = [];
-
-/*
-foreach ($odors as $o)
-{
-    if (isset($o['activity'])) foreach ($o['activity'] as $a)
-    {
-        foreach ($a as $rcpid => $data)
-        {
-            if (@$data['adjusted_curve_top'] > 0) $prots[$rcpid]['has_agonists'] = true;
-            else if (isset($data['type'])) switch ($data['type'])
-            {
-                case 'a': case 'vsa': case 'sa': case 'ma': case 'wa': case 'vwa':
-                    $prots[$rcpid]['has_agonists'] = true;
-                    break;
-                case 'ia':
-                    $prots[$rcpid]['has_inverse_agonists'] = true;
-                    break;
-                default:
-                    ;
-            }
-        }
-    }
-} */
 
 function get_refno($refurl)
 {
@@ -46,6 +24,7 @@ if (!$odor)
 }
 
 $smiles = explode('|', $odor['smiles'])[0];
+$pairs = classified_pairs_for_odorant($odor['oid']);
 
 if (!file_exists($pqcorr = "../data/receptor_pq.json"))
 {
@@ -67,9 +46,9 @@ $predvals = [];
 chdir(__DIR__);
 $dock_results = json_decode(file_get_contents("../predict/dock_results.json"), true);
 $odorname_under = str_replace(' ', '_', $odor["full_name"]);
-foreach ($dock_results as $protid => $dr)
+foreach ($dock_results ?? [] as $protid => $dr)
 {
-    if (isset($dr[$odorname_under]))
+    if (isset($prots[$protid], $dr[$odorname_under]))
     {
         $abn = $ibn = 1;
         $abe = $ibe = 9.16e+58;
@@ -216,7 +195,7 @@ window.setTimeout( function()
     <strong>Aroma Description:</strong>
     <br>
     <?php 
-    foreach ($odor['aroma'] as $refurl => $notes)
+    foreach ($odor['aroma'] ?? [] as $refurl => $notes)
     {
         $comma = false;
         foreach ($notes as $note)
@@ -256,130 +235,27 @@ window.setTimeout( function()
 <tr>
     <th>Receptor</th>
     <th>Expression</th>
-    <th>log10 EC<sub>50</sub></th>
-    <th>Adj. Top</th>
+    <th>Classification</th>
     <th>Antagonist?</th>
     <th>Correlated Perceptual Qualities</th>
 </tr>
 
 <?php
 
-$sorted = [];
-$tbltops = [];
-$tblec50 = [];
-$agonist = [];
-$antagonist = [];
-if (@$odor['activity']) foreach ($odor['activity'] as $refurl => $acv)
+foreach ($pairs as $rcpid => $pair)
 {
-    $maxcurvtop = [];
-    $minec50 = [];
-    $refno = get_refno($refurl);
-    foreach ($acv as $rcpid => $a)
-    {
-        $maxcurvtop[$rcpid] = false;
-        $minec50[$rcpid] = false;
-
-        if (@$a['antagonist']) $antagonist[$rcpid] = "Y";
-
-        if (!isset($sorted[$rcpid])) $sorted[$rcpid] = 0.0;
-        $ssamples = 0;
-        if (!isset($a['adjusted_curve_top']) && @$a['type'] == 'na') $a['adjusted_curve_top'] = 0;
-        else if (!isset($a['adjusted_curve_top']) && @$a['type'] == 'a')
-        {
-            $a['adjusted_curve_top'] = "(agonist)";
-            $agonist[$rcpid] = true;
-        }
-        if (isset($a['adjusted_curve_top']))
-        {
-            if (!isset($tbltops[$rcpid])) $tbltops[$rcpid] = "";
-            else $tbltops[$rcpid] .= ", ";
-
-            $tbltops[$rcpid] .=
-                is_numeric($a['adjusted_curve_top'])
-                ? (round($a['adjusted_curve_top'], 4) . " <sup><a href=\"#\" onclick=\"openTab($('#tabRefs')[0], 'Refs');\">$refno</a></sup>")
-                : ($a['adjusted_curve_top'] . " <sup><a href=\"#\" onclick=\"openTab($('#tabRefs')[0], 'Refs');\">$refno</a></sup><!-- \x50\x61\x79\x77\x61\x6c\x6c\x73\x20\x73\x75\x63\x6b\x2e -->");
-            $sorted[$rcpid] += is_numeric($a['adjusted_curve_top']) ? $a['adjusted_curve_top'] : 10;
-            $ssamples++;
-
-            if (false===$maxcurvtop[$rcpid] || $a['adjusted_curve_top'] > $maxcurvtop[$rcpid]) $maxcurvtop[$rcpid] = $a['adjusted_curve_top'];
-        }
-        else if (isset($a['type']))
-        {
-            $top = false; $tosort = 0;
-            if ($a['type'] == "na") $top = "0";
-            else if ($a['type'] == "vsa" || $a['type'] == "sa" || $a['type'] == "ma" || $a['type'] == "wa" || $a['type'] == "vwa")
-            {
-                $top = "(agonist)";
-                if ($a['type'] == "vsa") $tosort = 10;
-                if ($a['type'] == "sa") $tosort = 8;
-                if ($a['type'] == "ma") $tosort = 5;
-                if ($a['type'] == "wa") $tosort = 1;
-                if ($a['type'] == "vwa") $tosort = 0.1;
-                $agonist[$rcpid] = true;
-            }
-            else if ($a['type'] == "pa")
-            {
-                $top = "(probable&nbsp;agonist)";
-                $tosort = 0.001;
-                $agonist[$rcpid] = true;
-            }
-
-            if ($top)
-            {
-                if (!isset($tbltops[$rcpid])) $tbltops[$rcpid] = "";
-                else $tbltops[$rcpid] .= ", ";
-                $tbltops[$rcpid] .= $top . " <sup><a href=\"#\" onclick=\"openTab($('#tabRefs')[0], 'Refs');\">$refno</a></sup>";
-                $sorted[$rcpid] += $tosort;
-                $ssamples++;
-            }
-        }
-        if (isset($a['ec50']))
-        {
-            if (!isset($tblec50[$rcpid])) $tblec50[$rcpid] = "";
-            else $tblec50[$rcpid] .= ", ";
-
-            $tblec50[$rcpid] .= round($a['ec50'], 4) . " <sup><a href=\"#\" onclick=\"openTab($('#tabRefs')[0], 'Refs');\">$refno</a></sup>";
-            if (!isset($a['adjusted_curve_top']) || floatval($a['adjusted_curve_top']) > 0)
-            {
-              $sorted[$rcpid] -= $a['ec50']*2;
-              $ssamples++;
-            }
-
-            if (false===$minec50[$rcpid] || $a['ec50'] < $minec50[$rcpid]) $minec50[$rcpid] = $a['ec50'];
-        }
-        if ($ssamples) $sorted[$rcpid] /= $ssamples;
-    }
-
-    foreach (array_keys($maxcurvtop) as $rcpid)
-    {
-        if ($maxcurvtop[$rcpid] > 0) $agonist[$rcpid] = true;
-        if ($maxcurvtop[$rcpid] >= 0 && $minec50[$rcpid] < 0) $agonist[$rcpid] = true;
-    }
-}
-
-arsort($sorted);
-
-foreach (array_keys($sorted) as $rcpid)
-{
+    $classification = $pair['classification'] ?? null;
     echo "<tr>\n";
     echo "<td><a href=\"receptor.php?r=$rcpid\">$rcpid</a></td>\n";
     echo "<td>".(@$prots[$rcpid]['expression'] ?: '?')."</td>\n";
+    echo "<td>".htmlspecialchars(pair_classification_label($classification))
+        .pair_reference_links($pair['references'] ?? [], $lrefs)."</td>\n";
 
-    echo "<td style=\"white-space: nowrap;\">" . $dispec50 = (@$tblec50[$rcpid] ?: "-") . "</td>\n";
-    echo "<td style=\"white-space: nowrap;\">" . $disptop =
-    (
-        (floatval(@$tbltops[$rcpid]) || !floatval(@$tblec50[$rcpid]))
-        ? @$tbltops[$rcpid]
-        : "-"
-    ) . "</td>\n";
+    if (!empty($pair['antagonist']))
+        echo "<td>Y".pair_reference_links($pair['antagonist_references'] ?? [], $lrefs)."</td>";
+    else echo "<td>&nbsp;</td>";
 
-    if (@$antagonist[$rcpid]) echo "<td>Y</td>";
-    else
-    {
-        echo "<td>&nbsp;</td>";
-    }
-
-    if (@$agonist[$rcpid])
+    if (pair_classification_level($classification) > 0)
     {
         $notes = substr(get_notes_for_receptor($rcpid, $correlations), 0, 123);
         $notes = make_clickable_notes(array_slice(explode(", ", $notes), 0, 10));
@@ -434,7 +310,7 @@ foreach (array_keys($sorted) as $rcpid)
     <strong>Aroma Description:</strong>
     <br>
     <?php 
-    foreach ($odor['aroma'] as $refurl => $notes)
+    foreach ($odor['aroma'] ?? [] as $refurl => $notes)
     {
         $comma = false;
         foreach ($notes as $note)
@@ -468,7 +344,9 @@ arsort($predictions);
 
 foreach ($predictions as $rcpid => $score)
 {
-    $aep = all_empirical_pairs_for_receptor($rcpid, true, true);
+    $aep = array_filter(classified_pairs_for_receptor($rcpid), function ($pair) {
+        return pair_classification_level($pair['classification'] ?? null) > 0;
+    });
     $orphan = count($aep) ? false : true;
     echo "<tr>\n";
     $astyle = $orphan ? "font-style: italic;" : "";
@@ -483,7 +361,7 @@ foreach ($predictions as $rcpid => $score)
     $abn = $predvals[$rcpid]["active_n"];
     $ibn = $predvals[$rcpid]["inactive_n"];
 
-    echo "<td style=\"white-space: nowrap;\">".(@$agonist[$rcpid] ? "&#x2714;" : "&nbsp;")."</td>\n";
+    echo "<td style=\"white-space: nowrap;\">".(pair_classification_level($pairs[$rcpid]['classification'] ?? null) > 0 ? "&#x2714;" : "&nbsp;")."</td>\n";
     $lig = urlencode(str_replace(' ', '_', $odor["full_name"]));
     echo "<td><a href=\"#\" onclick=\"show_dlmenu(event, '$rcpid', '$lig', '{$predvals[$rcpid]['Predate']}', '{$predvals[$rcpid]['Docker']}', '$abn', '$ibn');\">"
         .round($score, 4)."</a></td>";
@@ -537,7 +415,7 @@ Receptors in italics are "orphans", i.e. receptors whose agonists have not been 
 <?php
 foreach ($lrefs as $idx => $refurl)
 {
-    echo "<a href=\"$refurl\"><p>\n";
+    echo '<a href="'.htmlspecialchars($refurl).'"><p>'."\n";
     $idx1 = $idx + 1;
     echo "$idx1.) ";
     if (!@$refs[$refurl]['citation'] && false!==strpos($refurl, "leffingwell.com")) $refs[$refurl]['citation'] = "Leffingwell";

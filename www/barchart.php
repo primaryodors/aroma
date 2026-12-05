@@ -3,20 +3,7 @@ chdir(__DIR__);
 require_once("../data/protutils.php");
 require_once("../data/odorutils.php");
 
-function lum($r, $g, $b)
-{
-    $rcontrib = 0.299;
-    $bcontrib = 0.114;
-    $gcontrib = 1.0 - $rcontrib - $bcontrib;
-    return $rcontrib*$r + $gcontrib*$g + $bcontrib*$b;
-}
-
-function sgn($n)
-{
-	if ($n > 0) return 1;
-	if ($n < 0) return -1;
-	return 0;
-}
+require_once("pair_display.php");
 
 $dispcolors = json_decode(file_get_contents("../data/dispcolor.json"), true);
 
@@ -31,8 +18,6 @@ $bkcol_fishlike[2] += 13;
 $bkcol_taar = $bkcolor;
 $bkcol_taar[0] += 10;
 
-$bklum = lum($bkcolor[0], $bkcolor[1], $bkcolor[2]);
-
 $odor = find_odorant(@$_REQUEST['o']);
 if (!$odor)
 {
@@ -43,66 +28,22 @@ if (!$odor)
 $mode = 'e';            // Empirical.
 if (isset($_REQUEST["m"])) $mode = $_REQUEST["m"];
 
-$t = [];
-$tprobs = [];
-$tago = [];
-$e = [];
+$pairs = [];
 $p = [];
 
 switch ($mode)
 {
     case 'e':
-    foreach ($odor['activity'] as $ref => $acv)
-    {
-        foreach ($acv as $rcpid => $a)
-        {
-            $act = @$a['adjusted_curve_top'] ?: ((@$a['type'] == 'a' && !@$a['ec50']) ? true : false);
-            if (!isset($a['adjusted_curve_top']) && isset($a['type']))
-            {
-                $act = 0;
-                if ($a['type'] == "vsa") $act = 10;
-                else if ($a['type'] == "sa") $act = 8;
-                else if ($a['type'] == "ma") $act = 5;
-                else if ($a['type'] == "wa") $act = 2;
-                else if ($a['type'] == "va") $act = 0.333;
-                else if ($a['type'] == "pa")
-                {
-                    $act = 1;
-                    $tprobs[$rcpid] = true;
-                }
-                else if ($a['type'] == "a")
-                {
-                    $act = 8;
-                    $tprobs[$rcpid] = true;
-                }
-                if ($act) $maxt = 10;
-            }
-
-            if (!isset($t[$rcpid])) $t[$rcpid] = $act;
-            else
-            {
-                if (abs($t[$rcpid]) < $act) $t[$rcpid] = sgn($act) * min(abs($act), 10);
-            }
-
-            $ec50 = @$a['ec50'] ?: 0;
-            if (!isset($e[$rcpid])) $e[$rcpid] = $ec50;
-            else
-            {
-                if ($ec50)
-                {
-                    if (!$e[$rcpid] || $ec50 < $e[$rcpid]) $e[$rcpid] = $ec50;
-                }
-            }
-        }
-    }
+    $pairs = array_filter(classified_pairs_for_odorant($odor['oid']), function ($pair) {
+        return isset($pair['classification']);
+    });
     break;
 
     case 'p':
-    $predictions = [];
     chdir(__DIR__);
     $dock_results = json_decode(file_get_contents("../predict/dock_results.json"), true);
     $odorname_under = str_replace(' ', '_', $odor["full_name"]);
-    foreach ($dock_results as $protid => $dr)
+    foreach ($dock_results ?? [] as $protid => $dr)
     {
         if (isset($dr[$odorname_under]))
         {
@@ -160,35 +101,18 @@ foreach (array_keys($prots) as $x => $orid)
     $last4 = $first4;
 }
 
-if (!isset($maxt)) $maxt = count($t) ? ( @max($t) ?: 1 ) : 1;
-$maxe = count($e) ? ( @max($e) ?: 0 ) : 0;
-$mine = count($e) ? ( @min($e) ?: -6 ) : -6;
-if ($maxe) $maxe += 0.5;
-$mine -= 0.5;
-$maxp = count($p) ? ( @max($p) ?: 1 ) : 1;
+$pairs = array_intersect_key($pairs, $prots);
+$p = array_intersect_key($p, $prots);
+$tscale = ($h - $ybuf) / PAIR_CLASSIFICATION_LEVELS['vsa'];
+$maxp = max(1, $p ? max($p) : 1);
+$pscale = ($h - $ybuf) / $maxp;
 
-if ($maxt < 4) $maxt = 4;
-if ($maxp < 1) $maxp = 1;
-
-if ($maxe <= $mine+2) { $maxe += 1; $mine -= 1; }
-
-if ($mine <= -3 && $maxt < 10) $maxt = 10;
-
-$tscale = floatval($h-$ybuf) / $maxt;
-$escale = floatval($h-$ybuf) / ($maxe-$mine);
-$pscale = floatval($h-$ybuf) / $maxp;
-
-$red   = imagecolorallocate($im,255,96,80);
-$wine  = imagecolorallocate($im,64,32,48);
-$green = imagecolorallocate($im,64,144,96);
-$brown = imagecolorallocate($im,96,80,64);
-$yellow= imagecolorallocate($im,192,160,96);
-$blue  = imagecolorallocate($im,128,160,255);
-$cyan  = imagecolorallocate($im,32,80,104);
-$pink  = imagecolorallocate($im,192,176,218);
-$white = imagecolorallocate($im,240,240,240);
-$azure = imagecolorallocate($im,32,96,255);
-$sapphire = imagecolorallocate($im,32,16,224);
+$wine = imagecolorallocate($im, 64, 32, 48);
+$blue = imagecolorallocate($im, 128, 160, 255);
+$pink = imagecolorallocate($im, 192, 176, 218);
+$gray = imagecolorallocate($im, 155, 160, 174);
+$azure = imagecolorallocate($im, 32, 96, 255);
+$sapphire = imagecolorallocate($im, 32, 16, 224);
 
 function orclr($fam, $im = false)
 {
@@ -224,27 +148,16 @@ $bsht = 8;
 
 imageline($im, 0,$base, $w,$base, $blue);
 
-if (count($t))
+if ($pairs)
 {
-    // imagestring($im, 3, 2, 0, "Rel.", $red);
-    // imagestring($im, 3, 2,15, "Top" , $red);
-}
-else if (count($p))
-{
-    // imagestring($im, 3, 2,0, "Dock", $azure);
-    // imagestring($im, 3, 2,15, "Score" , $azure);
-}
-
-if (count($t) || count($e))
-{
-    for ($top = 1; $top <= floor($maxt); $top += 1)
+    foreach (['vsa', 'sa', 'ma', 'wa', 'vwa'] as $code)
     {
-        $dy = intval($base-1 - $tscale*$top);
-
-        imageline($im, $xbuf/3,$dy, $w-$xbuf/3,$dy, $wine );
-        // imagestring($im, 3, $w-$xbuf/6,$dy-8, $top, $red);
-        // imagestring($im, 3, 2,$dy-8, $top, $red);
+        $y = $base - (int)round($tscale * pair_classification_level($code));
+        imageline($im, 26, $y, $w - 26, $y, $wine);
+        imagestring($im, 2, 4, min($y - 6, $base - imagefontheight(2)), $code, $blue);
     }
+    imagestring($im, 2, 40, $h - 14,
+        'pa dashed   na baseline tick   ia downward   ?? gray tick', $blue);
 }
 
 if (count($p))
@@ -274,19 +187,9 @@ foreach ($prots as $rcpid => $pp)
 }
 
 $texts = [];
-$txtop = [];
 $dybyx = [];
-$cbt = count($bytree);
 foreach (array_values($bytree) as $x => $orid)
 {
-    if (@$_REQUEST['ecexptest'])
-    {
-        $t[$orid] = 10;
-        $e[$orid] = -(9.0 * (floatval($x)/$cbt));
-        // echo $e[$orid] ."\n";
-    }
-
-    $rcpcol = $white;
     $fam = family_from_protid($orid);
     if ($fam == "MS4A") continue;
     switch (substr($orid,0,2))
@@ -312,67 +215,43 @@ foreach (array_values($bytree) as $x => $orid)
     }
 
     $dx  = $x * $res + $xbuf/2;
-    $dyt = (isset($t[$orid]) && $t[$orid])
-         ? intval($base-1 - $tscale*$t[$orid])
-         : false;
-    $dye = (isset($e[$orid]) && $e[$orid])
-         ? intval($base-1 - $escale*($maxe-$e[$orid]))
-         : false;
-    $dyp = isset($p[$orid])
-        ? intval($base-1 - $pscale*$p[$orid])
-        : false;
-
-    $base1 = $base2 = $base;
-    if ($dyt >= $base) { $dyt += $bsht+1; $base1 += $bsht; }
-    if ($dyp >= $base) { $dyp += $bsht+1; $base2 += $bsht; }
-
-    $opacity = intval(1.1 * (100-(floatval(@$prots[$orid]['expression'] ?: 100))));
-    $tred   = imagecolorallocatealpha($im,255,96,80,$opacity);
-    $tgreen = imagecolorallocatealpha($im,64,144,96,$opacity);
-    $tyellow= imagecolorallocatealpha($im,192,160,96,$opacity);
-    $tazure = imagecolorallocatealpha($im,32,96,255,$opacity);
-    if (substr($fam, 0, 2) == "OR") $orcol = orclr(intval(substr($fam, 2)));
-    else $orcol = orclr($fam);
-
     $dy = $base;
-
-    if (false===$dyt && false!==$dye) $dyt = $dye;
-
-    if ($dyt)
+    if (isset($pairs[$orid]))
     {
-        $dy = $dyt;
-        $dyscale = 1.0 / ($base-$dy);
-        list($roudia, $gladsia, $bugiia) = $orcol;
-        $change = ($e[$orid] ? 2.5 : 0.666) / ($base-$dyt);
-        for ($y1 = $base; $y1 > $dyt; $y1--)
+        $code = $pairs[$orid]['classification'] ?? null;
+        $level = pair_classification_level($code);
+        if ($level > 0)
         {
-            $exp = 67.1003 / pow($e[$orid] ?: 0.0001, 2);
-            //if ($exp < 1) $exp = 1.0 / (1.0 - $exp);
-            $opc = $e[$orid]
-                ? 0.05 + 0.95 * pow(1.0-(($base-$y1) * $dyscale), $exp)
-                : 0.35;
-            $yc = imagecolorallocatealpha($im, intval($roudia), intval($gladsia), intval($bugiia), max(0, min(127, 127-127.0*$opc)));
-            imagefilledrectangle($im, $dx,$y1, $e[$orid]?($dx+$res-2):$dx,$y1, $yc);
-
-            if (0)
+            $dy = $base - (int)round($tscale * $level);
+            if ($code === 'pa')
             {
-                // We'll use this block later; leave it for now.
-                $roudia   = (1.0-$change) * $roudia   + $change *  16;
-                $gladsia = (1.0-$change) * $gladsia + $change *  64;
-                $bugiia  = (1.0-$change) * $bugiia  + $change * 255;
+                for ($y = $dy; $y < $base; $y += 7)
+                    imageline($im, $dx, $y, $dx, min($base - 1, $y + 3), $bcol);
             }
-            else
-            {
-                $roudia   = (1.0-$change) * $roudia   + $change * 128;
-                $gladsia = (1.0-$change) * $gladsia + $change * 160;
-                $bugiia  = (1.0-$change) * $bugiia  + $change * 192;
-            }
-
-            if ($tprobs[$orid]) $y1 -= 2;
+            else imageline($im, $dx, $dy, $dx, $base - 1, $bcol);
         }
+        elseif ($level < 0)
+        {
+            $start = $base + $bsht + 1;
+            imageline($im, $dx, $start, $dx, $start + (int)round(-$tscale * $level) - 1, $bcol);
+        }
+        elseif ($level === 0) imageline($im, $dx, $base - 2, $dx, $base - 1, $bcol);
+        else imageline($im, $dx, $base + $bsht + 1, $dx, $base + $bsht + 2, $gray);
     }
 
-    if (false!==$dyp) imagefilledrectangle($im, $dx+2,$base2, $dx+$res-1,$dy=$dyp, $tazure);
+    if (isset($p[$orid]))
+    {
+        $dy = intval($base - 1 - $pscale * $p[$orid]);
+        $prediction_base = $base;
+        if ($dy >= $base)
+        {
+            $dy += $bsht + 1;
+            $prediction_base += $bsht;
+        }
+        $opacity = intval(1.1 * (100-(floatval(@$prots[$orid]['expression'] ?: 100))));
+        $tazure = imagecolorallocatealpha($im, 32, 96, 255, $opacity);
+        imagefilledrectangle($im, $dx + 2, $prediction_base, $dx + $res - 1, $dy, $tazure);
+    }
     $dybyx[$x] = $dy;
 
     imagefilledrectangle($im, $dx,$base, $dx+$res-1,$base+$bsht, $bcol);
@@ -399,8 +278,7 @@ foreach (array_values($bytree) as $x => $orid)
 
         $lorid = (substr($orid, 0, 2) == "OR") ? substr($orid, 2) : (substr($orid, 0, 1).substr($orid, 4));
 
-        $texts[] = [$dx, $dy-5, (@$tprobs[$orid] && $t[$orid] < 5) ? "($lorid)" : $lorid];
-        $txtop[] = intval(0.81 * (100-(floatval(@$prots[$orid]['expression'] ?: 100))));
+        $texts[] = [$dx, $dy-5, ($pairs[$orid]['classification'] ?? null) === 'pa' ? "($lorid)" : $lorid];
         if (max($roudia, $gladsia) < 64)
         {
             $roudia += 64;
@@ -429,13 +307,12 @@ $x1 = $x + 10*strlen($odor['full_name']);
 
 foreach ($texts as $k => $txt)
 {
-    $tpink = imagecolorallocatealpha($im,192,176,218,$txtop[$k]);
     imagettftext($im, 9, 53, $txt[0], $txt[1], $txcol[$k], $fontfile, $txt[2]);
 
     if ($txt[0] >= $x && $txt[0] <= $x1) $x = $txt[0] + 50;
 }
 
-if ((!count($t) || !max($t)) && (!count($e) || !min($e)) && !count($p))
+if (!$pairs && !$p)
 {   
     imagettftext($im, 28, 0, $w*0.42, $h*0.44, $pink, $fontfile, "(no data)");
 }

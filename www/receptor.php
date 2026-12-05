@@ -4,6 +4,7 @@ require_once("../data/protutils.php");
 require_once("../data/odorutils.php");
 require_once("../data/statistics.php");
 require_once("dlmenu.php");
+require_once("pair_display.php");
 
 $rcpid = @$_REQUEST['r'];
 if (!$rcpid)
@@ -70,6 +71,7 @@ if (isset($dock_results[$rcpid]))
     foreach ($dock_results[$rcpid] as $ligname => $dock)
     {
         $odor = find_odorant($ligname);
+        if (!$odor) continue;
         $oid = $odor['oid'];
 
         $abn = $ibn = 1;
@@ -137,18 +139,7 @@ $page_title = $rcpid;
 $extra_js = ['js/tabs.js'];
 $extra_css = ['assets/tabs.css'];
 
-$pairs = all_empirical_pairs_for_receptor($rcpid);
-
-foreach ($pairs as $oid => $p)
-{
-    $o = @$odors[$oid];
-    if (!$o) continue;
-    $fnu = str_replace(' ', '_', $o['full_name']);
-    if (file_exists("../out/$fam/$rcpid/$rcpid~$fnu.active.dock")) $pairs[$oid]["adock"] = "../out/$fam/$rcpid/$rcpid~$fnu.active.dock";
-    if (file_exists("../out/$fam/$rcpid/$rcpid~$fnu.inactive.dock")) $pairs[$oid]["idock"] = "../out/$fam/$rcpid/$rcpid~$fnu.inactive.dock";
-}
-
-// print_r($pairs);
+$pairs = classified_pairs_for_receptor($rcpid);
 
 include("header.php");
 
@@ -400,11 +391,9 @@ else
     }
     
     ?>
-    <h3>Estimated Expression: <?php echo @$receptor['expression'] ? ($receptor['expression']."% of the population.") : "Unknown."; ?></h3>
-    <p>Expression estimate based on data from
-    <a href="https://doi.org/10.1371/journal.pone.0096333">Verbeurgt et al (2014)</a>.
-    </p>
 
+    <div style="display:flex;">
+    <div>
     <h3>Sequence:</h3>
     <pre id="protseq"><?php 
     $seq = $receptor['sequence']; 
@@ -741,6 +730,38 @@ echo "</p>";*/
 
     if (count($links)) echo implode(" | ", $links);
     ?>
+    </div>
+
+    <div style="margin-left: 25px;">
+    <h3>Estimated Expression: <?php echo @$receptor['expression'] ? ($receptor['expression']."% of the population.") : "Unknown."; ?></h3>
+    <p>Expression estimate based on data from
+    <a href="https://doi.org/10.1371/journal.pone.0096333">Verbeurgt et al (2014)</a>.
+    </p>
+
+    <?php if (!empty($receptor['mouse_orthologs'])) { ?>
+    <section aria-labelledby="mouse-orthologs">
+        <h3 id="mouse-orthologs">Mouse orthologs</h3>
+        <ul>
+        <?php foreach ($receptor['mouse_orthologs'] as $ortholog) {
+            $aliases = array_merge($ortholog['olfr'] ?? [], $ortholog['mor'] ?? []);
+            $mgi_id = $ortholog['mgi_id'];
+        ?>
+            <li>
+                <i><?= htmlspecialchars($ortholog['symbol']) ?></i>
+                <?php if ($aliases) { ?>
+                    (<?= htmlspecialchars(implode(', ', $aliases)) ?>)
+                <?php } ?>
+                <?php if (!empty($ortholog['gene_type'])) { ?>
+                    &middot; <?= htmlspecialchars($ortholog['gene_type']) ?>
+                <?php } ?>
+                &middot; <a href="https://www.informatics.jax.org/marker/<?= rawurlencode($mgi_id) ?>"><?= htmlspecialchars($mgi_id) ?></a>
+            </li>
+        <?php } ?>
+        </ul>
+    </section>
+    <?php } ?>
+    </div>
+    </div>
 
 </div>
 
@@ -762,8 +783,7 @@ The repository is accepting pull requests at
 <table class="liglist">
     <tr>
         <th width="20%">Odorant</th>
-        <th width="8%">EC<sub>50</sub></th>
-        <th width="8%">Adjusted Top</th>
+        <th width="16%">Classification</th>
         <th width="4%">Antagonist?</th>
         <?php
         if (count($predictions)) echo "<th width=\"1%\">Dock Score</th>"; // <th width=\"1%\">Dock Energy</th>";
@@ -778,39 +798,10 @@ foreach ($pairs as $oid => $pair)
 {
     $odor = $odors[$oid];
 
-    if (@$pair['ec50_ref'])
-    {
-        $refno_ec50 = array_search($pair['ec50_ref'], $lrefs);
-        if (false === $refno_ec50)
-        {
-            $refno_ec50 = count($lrefs)+1;
-            $lrefs[$refno_ec50] = $pair['ec50_ref'];
-        }
-    }
-    if (@$pair['top_ref'])
-    {
-        $refno_top = array_search($pair['top_ref'], $lrefs);
-        if (false === $refno_top)
-        {
-            $refno_top = count($lrefs)+1;
-            $lrefs[$refno_top] = $pair['top_ref'];
-        }
-    }
-    if (@$pair['ant_ref'])
-    {
-        $refno_ant = array_search($pair['ant_ref'], $lrefs);
-        if (false === $refno_ant)
-        {
-            $refno_ant = count($lrefs)+1;
-            $lrefs[$refno_ant] = $pair['ant_ref'];
-        }
-    }
-
     $pq = [];
-    foreach ($odor['aroma'] as $refurl => $notes) $pq = array_merge($pq, $notes);
+    foreach ($odor['aroma'] ?? [] as $notes) $pq = array_merge($pq, $notes);
     $pq = array_unique($pq);
 
-    $ufn = urlencode($odor['full_name']);
     echo "<tr class=\"";
     if (isset($prots[$rcpid]["best_agonist"]) && $prots[$rcpid]["best_agonist"] == $oid) echo "best_ag";
     echo "\">\n";
@@ -822,55 +813,11 @@ foreach ($pairs as $oid => $pair)
     echo ">{$odor['full_name']}</a>";
     echo "</td>\n";
 
-    echo "<td>" . 
-        ($dispec50 = (@$pair['ec50']
-            ? ("{$pair['ec50']} <sup><a href=\"#\" onclick=\"openTab($('#tabRefs')[0], 'Refs');\">$refno_ec50</a></sup>")
-            : "-")
-        ) . "</td>\n";
-    echo "<td>" . 
-        ($disptop = ((@$pair['adjusted_curve_top'] || !@$pair['ec50'] || @$pair['type'])
-            ? (is_numeric(@$pair['adjusted_curve_top'])
-                ? (round(@$pair['adjusted_curve_top'], 4) . " <sup><a href=\"#\" onclick=\"openTab($('#tabRefs')[0], 'Refs');\">$refno_top</a>")
-                : ((@$pair['type'] == 'a' || @$pair['type'] == 'vsa' || @$pair['type'] == 'sa' || @$pair['type'] == 'ma' || @$pair['type'] == 'wa' || @$pair['type'] == 'vwa')
-                    ? "(agonist) <sup><a href=\"#\" onclick=\"openTab($('#tabRefs')[0], 'Refs');\">$refno_top</a>" : (@$pair['type'] == 'pa' ? "(probable agonist)" : "-"))
-                )
-            : "-")
-        ) . "</sup></td>\n";
-
-    if (@$pair['antagonist']) echo "<td>Y <sup><a href=\"#\" onclick=\"openTab($('#tabRefs')[0], 'Refs');\">$refno_ant</a></td>";
+    echo "<td>".htmlspecialchars(pair_classification_label($pair['classification'] ?? null))
+        .pair_reference_links($pair['references'] ?? [], $lrefs)."</td>\n";
+    if (!empty($pair['antagonist']))
+        echo "<td>Y".pair_reference_links($pair['antagonist_references'] ?? [], $lrefs)."</td>";
     else echo "<td>&nbsp;</td>";
-
-    /*if (@$pair['adock'] || @$pair['idock'])
-    {
-        echo "<td style=\"text-align: center;\">";
-        foreach (['a', 'i'] as $i => $char)
-        {
-            $has = false;
-            if ($i) echo ", ";
-            if (@$pair[$char.'dock'])
-            {
-                $c = file_get_contents($pair[$char.'dock']);
-                $lines = explode("\n", $c);
-                foreach ($lines as $ln)
-                {
-                    if (substr($ln, 0, 7) == "Total: ")
-                    {
-                        $fttl = explode("/", $pair[$char.'dock']);
-                        $fttl = $fttl[count($fttl)-1];
-                        list($prot, $other) = explode("~", $fttl);
-                        list($odor, $mode, $blah) = explode(".", $other, 3);
-                        echo "<a href=\"viewer.php?view=dock&prot=$prot&odor=$odor&mode=$mode\" target=\"_dock\">";
-                        echo round(floatval(substr($ln, 7)), 2);
-                        echo "</a>";
-                        $has = true;
-                        break;
-                    }
-                }
-            }
-            if (!$has) echo "-";
-        }
-    }
-    else echo "<td>&nbsp;</td>";*/
 
     if (count($predictions))
     {
@@ -887,7 +834,7 @@ foreach ($pairs as $oid => $pair)
         else echo "<td>&nbsp;</td>"; //<td>&nbsp;</td>";
     }
 
-    $notes = implode(", ",make_clickable_notes($pq));
+    $notes = $pq ? implode(", ", make_clickable_notes($pq)) : '';
     foreach ($hilite as $h) $notes = str_replace(">$h<", "><span class=\"hilite\">$h</span><", $notes);
 
     echo "<td style=\"white-space: nowrap;\">$notes</td>\n";
@@ -908,7 +855,6 @@ if (count($predictions))
             echo " onmouseenter=\"showSkeletal(event, '$smilesesc');\"";
             echo " onmouseout=\"$('#skeletal').hide();\"";
             echo ">{$lodor['full_name']}</td>\n";
-            echo "<td>&nbsp;</td>\n";
             echo "<td>&nbsp;</td>\n";
             echo "<td>&nbsp;</td>\n";
 
@@ -939,7 +885,8 @@ if (count($predictions))
 <div class="row content scrollh">
 
 <?php
-if (!@$_REQUEST['cmp'])
+$cmp = $_REQUEST['cmp'] ?? null;
+if (!is_string($cmp) || !isset($prots[$cmp]))
 {
     ?><form action="" method="GET"><?php
     foreach ($_REQUEST as $k => $v)
@@ -961,36 +908,17 @@ if (!@$_REQUEST['cmp'])
 }
 else
 {
-    $cmp = $_REQUEST['cmp'];
-    $tode  = all_empirical_pairs_for_receptor($rcpid, true);
-    $touto = all_empirical_pairs_for_receptor($cmp,   true);
-
-    $max = max(max($tode), max($touto));
-
-    $arr = [];
-    foreach ($tode as $k => $v) $arr[$k] = [$v, 0];
-    foreach ($touto as $k => $v) $arr[$k][1] = $v;
-
-    function cmpcmp($a, $b)
-    {
-        $aa = @$a[1] - @$a[0];
-        $bb = @$b[1] - @$b[0];
-
-        if ($aa > $bb) return 1;
-        else if ($bb > $aa) return -1;
-        else return 0;
-    }
-
-    uasort($arr, "cmpcmp");
-
+    $other_pairs = classified_pairs_for_receptor($cmp);
     $xvals = [];
 
     $arrnotes = [];
     $allnotes = [];
     $notefreq = [];
-    foreach ($arr as $oid => $vals)
+    foreach (array_keys($pairs + $other_pairs) as $oid)
     {
-        $xvals[$oid] = @$vals[1] - @$vals[0];
+        $left = pair_classification_level($pairs[$oid]['classification'] ?? null) ?? 0;
+        $right = pair_classification_level($other_pairs[$oid]['classification'] ?? null) ?? 0;
+        $xvals[$oid] = $right - $left;
         $notes = [];
         if (@$odors[$oid]['aroma'])
         {
@@ -1009,13 +937,14 @@ else
         }
         $arrnotes[$oid] = $notes;
     }
+    asort($xvals);
 
     $notecorrs = [];
     foreach ($allnotes as $k => $note)
     {
         if ($notefreq[$note] < 5) continue;
         $yvals = [];
-        foreach ($arrnotes as $oid => $an) $yvals[$oid] = in_array($note, $an) ? 1 : 0;
+        foreach (array_keys($xvals) as $oid) $yvals[$oid] = in_array($note, $arrnotes[$oid]) ? 1 : 0;
         $corr = correlationCoefficient($xvals, $yvals);
         $notecorrs[$note] = $corr;
     }
@@ -1029,16 +958,11 @@ else
             <th style="text-align: left;">Notes</th>
         </tr>
     <?php
-    foreach ($arr as $oid => $vals)
+    foreach (array_keys($xvals) as $oid)
     {
-        if (max($vals) <= 0) continue;
-
-        foreach ($vals as $i => $v)
-            if ($v < 0)
-            {
-                $vals[1-$i] += $v;
-                $vals[$i] -= $v;
-            }
+        $left = $pairs[$oid]['classification'] ?? null;
+        $right = $other_pairs[$oid]['classification'] ?? null;
+        if (max(pair_classification_level($left) ?? 0, pair_classification_level($right) ?? 0) <= 0) continue;
         ?>
         <tr>
             <td style="text-align: left;">
@@ -1046,13 +970,9 @@ else
                     <?php echo @$odors[$oid]['full_name']; ?>
                 </a>
             </td>
-            <td style="text-align: right; color: #39f;"><?php
-            for ($i=0; $i<$vals[0]; $i += 0.5) echo "&block;";
-            ?></td>
+            <td style="text-align: right; color: #39f;"><?= htmlspecialchars(pair_classification_label($left)) ?></td>
             <td style="text-align: center;">|</td>
-            <td style="text-align: left; color: #983;"><?php
-            for ($i=0; $i<$vals[1]; $i += 0.5) echo "&block;";
-            ?></td>
+            <td style="text-align: left; color: #983;"><?= htmlspecialchars(pair_classification_label($right)) ?></td>
             <?php
             $notes = $arrnotes[$oid];
 
@@ -1099,8 +1019,8 @@ else
 <?php
 foreach ($lrefs as $idx => $refurl)
 {
-    echo "<a href=\"$refurl\"><p>\n";
-    echo "$idx.) ";
+    echo '<a href="'.htmlspecialchars($refurl).'"><p>'."\n";
+    echo ($idx + 1).".) ";
     echo @$refs[$refurl]['citation'] ?: $refurl;
     echo "</p></a>\n";
 }
