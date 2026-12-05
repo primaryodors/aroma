@@ -8432,6 +8432,12 @@
         },
         "oid": "7de7f48abc6a3968a468be015faa8490"
     },
+    "7e13f1d8354402e6ee6725a556575cdf":
+    {
+        "full_name": "(2E,4E,6Z)-nona-2,4,6-trienal",
+        "smiles": "O=C/C=C/C=C/C=C\\CC",
+        "oid": "7e13f1d8354402e6ee6725a556575cdf"
+    },
     "7e1a4085d0862610a1c01436af59600d":
     {
         "full_name": "phenethyl alcohol",

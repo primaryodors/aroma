@@ -3466,7 +3466,7 @@
         },
         "btree": "00000000001000111",
         "aligned": "------------------------------------------------------MKSDNHSFLGDSPKAFILLGVSDRPWLELPLFVVLLLSYVLAMLGNVAIILASR------------------------------------------------------------------------------------------------------VDPQLHSPMYIFLSHLSFLDLCYTTTTVPQMLVNMG------------------------------------------------------------------------------SSQKTISYGGCTVQYAVFHWLGCTECIVLAAMALDRYVAICK-------------------------------------------------------------------------------------------------------PLHYAVLMHRALCQQLVALAWLSGFGNSFVQVVLTV---------------------------------------------------------------------QLPFCGRQVLNNFFCEVPAVIKLSCADTAVNDTILAVLVAFFVLVPLALILLSYGFIARAVLRI--------------------------------------------------------------------------------------QSSKGRHKAFGTCSSHLMIVSLFYLPAIYMYLQPPS-------------------------------------------------------------------------------------------------SYSQEQGKFISLFYSIITPTLNPFTYTLR------------------------------------------------------------------------------------------------------------------------NKDMKGALRRLLARIWRLCG------------------",
-        "best_agonist": "0370129e604a5e1ff4428de014c98bd0",
+        "best_agonist": "b477f0448f6abaad3633fda25e630903",
         "expression": 100
     },
     "OR2C1":
@@ -4520,7 +4520,7 @@
         },
         "btree": "00000000001000101001",
         "aligned": "---------------------------------------------------------MMIKKNASSEDFFILLGFSNWPQLEVVLFVVILIFYLMTLTGNLFIIILSY------------------------------------------------------------------------------------------------------VDSHLHTPMYFFLSNLSFLDLCHTTSSIPQLLVNL------------------------------------------------------------------------------RGPEKTISYAGCMVQLYFVLALGITECVLLVVMSYDRYVAVCR-------------------------------------------------------------------------------------------------------PLHYTVLMHPRFCHLLVAASWVIGFTISALHSSFT---------------------------------------------------------------------FWVPLCGHRLVDHFFCEVPALLRLSCVDTHANELTLMVMSSIFVLIPLILILTTYGAIARAVLSM--------------------------------------------------------------------------------------QSTTGLQKVFRTCGAHLMVVSLFFIPVMCMYLQPPS-------------------------------------------------------------------------------------------------ENSPDQGKFIALFYTVVTPSLNPLIYTLR------------------------------------------------------------------------------------------------------------------------NKHVKGAAKRLLGWEWGK--------------------",
-        "best_agonist": "0c52c1e03c4ef5c126a97c70a2e8343b",
+        "best_agonist": "7e13f1d8354402e6ee6725a556575cdf",
         "expression": 92
     },
     "OR2J3":
@@ -5103,7 +5103,7 @@
         },
         "btree": "000000000010000010001",
         "aligned": "-----------------------------------------------------------MEKWNHTSNDFILLGLLPPNQTGIFLLCLIILIFFLASVGNSAMIHLIH------------------------------------------------------------------------------------------------------VDPRLHTPMYFLLSQLSLMDLMYISTTVPKMAYNFL------------------------------------------------------------------------------SGQKGISFLGCGVQSFFFLTMACSEGLLLTSMAYDRYLAICH-------------------------------------------------------------------------------------------------------SLYYPIRMSKMMCVKMIGGSWTLGSINSLAHTVFAL---------------------------------------------------------------------HIPYCRSRAIDHFFCDVPAMLLLACTDTWVYEYMVFVSTSLFLLFPFIGITSSCGRVLFAVYHM--------------------------------------------------------------------------------------HSKEGRKKAFTTISTHLTVVIFYYAPFVYTYLRPRN-------------------------------------------------------------------------------------------------LRSPAEDKILAVFYTILTPMLNPIIYSLR------------------------------------------------------------------------------------------------------------------------NKEVLGAMRRVFGIFSFLKE------------------",
-        "best_agonist": "5f14e9c196635f4b84919ded96c1b71a",
+        "best_agonist": "80985388f72bc6916a9258e804f5d30a",
         "expression": 88
     },
     "OR2M2":
@@ -5685,7 +5685,7 @@
         },
         "btree": "0000000000100000000000",
         "aligned": "--------MWQEYYFLNVFFPLLKVCCLTINSHVVILLPWECYHLIWKILPYIGTTVGSMEEYNTSSTDFTFMGLFNRKETSGLIFAIISIIFFTALMANGVMIFLIQ------------------------------------------------------------------------------------------------------TDLRLHTPMYFLLSHLSLIDMMYISTIVPKMLVN------------------------------------------------------------------------------YLLDQRTISFVGCTAQHFLYLTLVGAEFFLLGLMAYDRYVAICN-------------------------------------------------------------------------------------------------------PLRYPVLMSRRVCWMIIAGSWFGGSLDGFLLTPITM---------------------------------------------------------------------SFPFCNSREINHFFCEAPAVLKLACADTALYETVMYVCCVLMLLIPFSVVLASYARILTTVQCM--------------------------------------------------------------------------------------SSVEGRKKAFATCSSHMTVVSLFYGAAMYTYMLPHS-------------------------------------------------------------------------------------------------YHKPAQDKVLSVFYTILTPMLNPLIYSLR------------------------------------------------------------------------------------------------------------------------NKDVTGALKRALGRFKGPQRVSGGVF------------",
-        "best_agonist": "c7817d3dbb629c60237f8f5dd52a1b27",
+        "best_agonist": "52b0cebb98ffa8a5a22aae58d9cb579f",
         "expression": 69
     },
     "OR2T2":
@@ -5924,7 +5924,7 @@
         },
         "btree": "0000000000100000001001",
         "aligned": "--------------------------MDNITWMASHTGWSDFILMGLFRQSKHPMANITWMANHTGWSDFILLGLFRQSKHPALLCVVIFVVFLMALSGNAVLILLIH------------------------------------------------------------------------------------------------------CDAHLHTPMYFFISQLSLMDMAYISVTVPKMLLD------------------------------------------------------------------------------QVMGVNKISAPECGMQMFFYVTLAGSEFFLLATMAYDRYVAICH-------------------------------------------------------------------------------------------------------PLRYPVLMNHRVCLFLSSGCWFLGSVDGFTFTPITM---------------------------------------------------------------------TFPFRGSREIHHFFCEVPAVLNLSCSDTSLYEIFMYLCCVLMLLIPVVIISSSYLLILLTIHGM--------------------------------------------------------------------------------------NSAEGRKKAFATCSSHLTVVILFYGAAIYTYMLPSS-------------------------------------------------------------------------------------------------YHTPEKDMMVSVFYTILTPVVNPLIYSLR------------------------------------------------------------------------------------------------------------------------NKDVMGALKKMLTVEPAFQKAME---------------",
-        "best_agonist": "975233d83e28fa5bba1f1b3ab9fccd09",
+        "best_agonist": "ac35ffb2ee7416888479094607d05069",
         "expression": 80
     },
     "OR2T5":
@@ -12714,7 +12714,7 @@
         },
         "btree": "00000000000010000011",
         "aligned": "---------------------------------------------------------MKKEQDSNVTEFVLLGLSSSWELQLFLFLLFLFFYIAIVLGNLLIVVTVQA------------------------------------------------------------------------------------------------------HAHLLQSPMYYFLGHLSFIDLCLSCVTVPKMLGDFL------------------------------------------------------------------------------QQGKSISFSGCLAQIYFLHFLGASEMFLLTVMAYDRYVAICN-------------------------------------------------------------------------------------------------------PLRYLTVMNPQLCLWLVLACWCGGFIHSIMQVILVI---------------------------------------------------------------------QLPFCGPNELDNFYCDVPQVIKLACMDTYVVEVLVIANSGLLSLVCFLVLLFSYAIILITLRTH---------------------------------------------------------------------------------------FCQGQNKVFSTCASHLTVVSLIFVPCVFIYLRPFC---------------------------------------------------------------------------------------------------SFSVDKIFSLFYTVITPMLNPLIYTLR------------------------------------------------------------------------------------------------------------------------NTDMKTAMKKLRIKPCGIPLPC----------------",
-        "best_agonist": "c7817d3dbb629c60237f8f5dd52a1b27",
+        "best_agonist": "5bf00300c04892199930ee7b21ac99ac",
         "expression": 92
     },
     "OR4S1":
@@ -13533,7 +13533,7 @@
         },
         "btree": "000000000000000000101001",
         "aligned": "------------------------------------------------------------MENNTEVTEFILVGLTDDPELQIPLFIVFLFIYLITLVGNLGMIELIL------------------------------------------------------------------------------------------------------LDSCLHTPMYFFLSNLSLVDFGYSSAVTPKVMVGFL------------------------------------------------------------------------------TGDKFILYNACATQFFFFVAFITAESFLLASMAYDRYAALCK-------------------------------------------------------------------------------------------------------PLHYTTTMTTNVCACLAIGSYICGFLNASIHTGNT---------------------------------------------------------------------FRLSFCRSNVVEHFFCDAPPLLTLSCSDNYISEMVIFFVVGFNDLFSILVILISYLFIFITIMKM--------------------------------------------------------------------------------------RSPEGRQKAFSTCASHLTAVSIFYGTGIFMYLRPNS-------------------------------------------------------------------------------------------------SHFMGTDKMASVFYAIVIPMLNPLVYSLR------------------------------------------------------------------------------------------------------------------------NKEVKSAFKKTVGKAKASIGFIF---------------",
-        "best_agonist": "91956b256666347062d73ffa64dac636",
+        "best_agonist": "74dedcb4b9d15289a42eb0b9c7d9446e",
         "expression": 100
     },
     "OR5B17":
@@ -20805,7 +20805,7 @@
         },
         "btree": "0000000000000100000000111",
         "aligned": "----------------------------------------------------------MEAENLTELSKFLLLGLSDDPELQPVLFGLFLSMYLVTVLGNLLIILAVS------------------------------------------------------------------------------------------------------SDSHLHTPMYFFLSNLSFVDICFISTTVPKMLVSI------------------------------------------------------------------------------QARSKDISYMGCLTQVYFLMMFAGMDTFLLAVMAYDRFVAICH-------------------------------------------------------------------------------------------------------PLHYTVIMNPCLCGLLVLASWFIIFWFSLVHILLM---------------------------------------------------------------------KRLTFSTGTEIPHFFCEPAQVLKVACSNTLLNNIVLYVATALLGVFPVAGILFSYSQIVSSLMGM--------------------------------------------------------------------------------------SSTKGKYKAFSTCGSHLCVVSLFYGTGLGVYLS-------------------------------------------------------------------------------------------------SAVTHSSQSSSTASVMYAMVTPMLNPFIYSLR------------------------------------------------------------------------------------------------------------------------NKDVKGALERLLSRADSCP-------------------",
-        "best_agonist": "e7aee224c84de19b2df7f4ce711cd057",
+        "best_agonist": "802c371a5b5b04831d3c6b05d2d31642",
         "expression": 96
     },
     "OR7E24":
@@ -25940,7 +25940,7 @@
         },
         "btree": "0000000010000001",
         "aligned": "----------------------------------------------------------MLGLNHTSMSEFILVGFSAFPHLQLMLFLLFLLMYLFTLLGNLLIMATVW------------------------------------------------------------------------------------------------------SERSLHTPMYLFLCVLSVSEILYTVAIIPRMLADLL------------------------------------------------------------------------------STQRSIAFLACASQMFFSFSFGFTHSFLLTVMGYDRYVAICH-------------------------------------------------------------------------------------------------------PLRYNVLMSPRGCACLVGCSWAGGSVMGMVVTSAI--------------------------------------------------------------------FQLTFCGSHEIQHFLCHVPPLLKLACGNNVPAVALGVGLVCIMALLGCFLLILLSYAFIVADILKI--------------------------------------------------------------------------------------PSAEGRNKAFSTCASHLIVVIVHYGFASVIYLKPK-------------------------------------------------------------------------------------------------GPHSQEGDTLMATTYAVLTPFLSPIIFSLR------------------------------------------------------------------------------------------------------------------------NKELKVAMKRTFLSTLYSSGT-----------------",
-        "best_agonist": "75c11069422d59c99a00c2cad1224503",
+        "best_agonist": "69fceb91b4585f75c2eb932cb963d0e8",
         "expression": 69
     },
     "OR10H3":
@@ -35633,7 +35633,7 @@
             }
         },
         "btree": "00110001",
-        "best_agonist": "c63d864c72bb0b2ec67e69dd82b03bd3",
+        "best_agonist": "28c1256869a1b671970feda9b3a06c31",
         "aligned": "-------------------------------------------------------MTLPSNNSTSPVFEFFLICFPSFQSWQHWLSLPLSLLFLLAMGANATLLITIY------------------------------------------------------------------------------------------------------LEASLHQPLYYLLSLLSLLDIVLCLTVIPKVLAIF------------------------------------------------------------------------------WFDLRSISFPACFLQVFIMNSFLTMESCTFMIMAYDRYVAICK-------------------------------------------------------------------------------------------------------PLQYSSIITDQFVARAAIFVVARNGLLTMPIPILS---------------------------------------------------------------------SRLRYCAGHIIKNCICTNVSVSKLSCDDITLNQSYQFVIGWTLLGSDLILIVLSYFFILKTVLRI--------------------------------------------------------------------------------------KGEGDMAKALGTCGSHFILILFFTTVLLVLVITNL-----------------------------------------------------------------------------------------------ARKRIPPDVPILLNILHHLIPPALNPIVYGVR------------------------------------------------------------------------------------------------------------------------TKEIKQGIQNLLRRL-----------------------",
         "expression": 69
     },
