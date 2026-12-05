@@ -219,7 +219,9 @@ foreach (array_values($bytree) as $x => $orid)
     if (isset($pairs[$orid]))
     {
         $code = $pairs[$orid]['classification'] ?? null;
-        $level = pair_classification_level($code);
+        $level = $code === 'a'
+            ? (pair_classification_level('wa') + pair_classification_level('vwa')) / 2
+            : pair_classification_level($code);
         if ($level > 0)
         {
             $dy = $base - (int)round($tscale * $level);
