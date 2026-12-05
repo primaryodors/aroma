@@ -25,7 +25,7 @@ function pair_classification_level($code)
 
 function pair_classification_label($code)
 {
-    return pair_classification_data()['classification_codes'][$code] ?? $code ?? '—';
+    return pair_classification_data()['classification_codes'][$code] ?? $code ?? '-';
 }
 
 function compare_pair_classifications($a, $b)

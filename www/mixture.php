@@ -112,8 +112,8 @@ ksort($responses, SORT_NATURAL);
 <?php
 foreach ($responses as $rcpid => $response)
 {
-    $agonists = implode(', ', $response['agonists'] ?? []) ?: '—';
-    $inhibitory = implode(', ', $response['inhibitory'] ?? []) ?: '—';
+    $agonists = implode(', ', $response['agonists'] ?? []) ?: '-';
+    $inhibitory = implode(', ', $response['inhibitory'] ?? []) ?: '-';
     $notes = htmlspecialchars(substr(get_notes_for_receptor($rcpid, $correlations), 0, 123));
     echo "<tr><td><a href=\"receptor.php?r=$rcpid\" target=\"_rcp\">$rcpid</a></td>"
         ."<td>$agonists</td><td>$inhibitory</td><td>$notes</td></tr>\n";

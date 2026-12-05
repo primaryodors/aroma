@@ -1,4 +1,4 @@
-# REEC — Restrained Ensemble Energy Conformer
+# REEC - Restrained Ensemble Energy Conformer
 
 Build with `make bin/reec`; run `make check-reec` for numerical and command-line regression checks.
 Run the executable from the repository root so the shared amino acid and force data resolve correctly.

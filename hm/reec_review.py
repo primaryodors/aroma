@@ -218,7 +218,7 @@ def plot(reviews, output):
     for axis in axes:
         axis.set_xticks(positions, labels)
         axis.spines[['top', 'right']].set_visible(False)
-    figure.suptitle('REEC structural validation — relaxation with contact restraints', fontsize=14)
+    figure.suptitle('REEC structural validation - relaxation with contact restraints', fontsize=14)
     figure.savefig(output, dpi=180)
     plt.close(figure)
 

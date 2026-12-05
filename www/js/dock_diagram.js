@@ -350,7 +350,7 @@
             svg.insertBefore(node('rect',{x,y,width,height,fill:background}),svg.children[2]||null);
             host.replaceChildren(svg);
             const legend=document.createElement('p'); legend.className='dock-diagram-legend';
-            legend.textContent='Interactions: long dashes — hydrogen bonds; short dashes — ionic contacts; dash-dot — π contacts; medium dashes — metal/polar–π contacts; fine dots — other contacts; solid — covalent contacts. Hover for atom names, interaction types, and 3D distances.';
+            legend.textContent='Interactions: long dashes - hydrogen bonds; short dashes - ionic contacts; dash-dot - π contacts; medium dashes - metal/polar–π contacts; fine dots - other contacts; solid - covalent contacts. Hover for atom names, interaction types, and 3D distances.';
             host.append(legend);
         } catch (error) {
             host.textContent='2D ligand diagram unavailable: '+error.message; host.setAttribute('role','status');
