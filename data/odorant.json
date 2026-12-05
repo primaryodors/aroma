@@ -21773,6 +21773,29 @@
         },
         "oid": "79f90c652e45fd4c5c7e1f6bc4dd1892"
     },
+    "7a17c619c318adab02919d98471924a6":
+    {
+        "full_name": "(-)-isopulegol",
+        "smiles": "C[C@@H]1CC[C@H]([C@@H](C1)O)C(=C)C",
+        "aroma":
+        {
+            "http://www.thegoodscentscompany.com":
+            [
+                "minty",
+                "cooling",
+                "eucalyptus",
+                "medicinal",
+                "woody",
+                "green",
+                "grassy",
+                "herbal",
+                "peppermint",
+                "weedy",
+                "earthy"
+            ]
+        },
+        "oid": "7a17c619c318adab02919d98471924a6"
+    },
     "7ad206d6541a8887a21771ea3534119c":
     {
         "full_name": "maltol",
