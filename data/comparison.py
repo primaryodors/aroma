@@ -60,7 +60,7 @@ for rcpid in data.protutils.prots.keys():
     p = data.protutils.prots[rcpid]
     if rcpid[:rcppl] != rcppatt and not re.match(rcppatt, rcpid):
         continue
-    if data.odorutils.empirical_pairs(rcpid, True):
+    if data.odorutils.empirical_pairs(rcpid, agonists_only=True):
         print(rcpid.ljust(10, " "), end="" )
     else:
         print(orphan + rcpid.ljust(10, " ") + reset, end="")
@@ -77,7 +77,7 @@ for rcpid in data.protutils.prots.keys():
         else: print("-", end="")
         print(colorless, end="")
     if show_top_agonist:
-        if "best_agonist" in p:
-            taoid = p["best_agonist"]
+        taoid = data.odorutils.top_agonist(rcpid, p.get("best_agonist"))
+        if taoid:
             print(data.odorutils.odors[taoid]["full_name"], end="")
     print("")

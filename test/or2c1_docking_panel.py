@@ -13,17 +13,27 @@ from rdkit.Chem import AllChem
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
+from data import odorutils
 
 PANEL=[
-    ('octanethiol','CCCCCCCCS','agonist'),
-    ('nonanethiol','CCCCCCCCCS','agonist'),
-    ('hexanethiol','CCCCCCS','agonist'),
-    ('heptanethiol','CCCCCCCS','agonist'),
-    ('1-octanol','CCCCCCCCO','nonagonist'),
-    ('1-nonanol','CCCCCCCCCO','nonagonist'),
-    ('nonanal','CCCCCCCCC=O','nonagonist'),
-    ('nonane','CCCCCCCCC','unknown'),
+    ('octanethiol','CCCCCCCCS'),
+    ('nonanethiol','CCCCCCCCCS'),
+    ('hexanethiol','CCCCCCS'),
+    ('heptanethiol','CCCCCCCS'),
+    ('1-octanol','CCCCCCCCO'),
+    ('1-nonanol','CCCCCCCCCO'),
+    ('nonanal','CCCCCCCCC=O'),
+    ('nonane','CCCCCCCCC'),
 ]
+
+
+def reference_activity(name):
+    odor = odorutils.find_odorant(name)
+    pair = (odorutils.empirical_pair('OR2C1', odor['oid']) or {}) if odor else {}
+    if odorutils.is_agonist(pair):
+        return 'agonist'
+    return {'na': 'nonagonist', 'ia': 'inverse_agonist',
+            'pa': 'probable_agonist'}.get(pair.get('classification'), 'unknown')
 
 
 def pose_geometry(path,molecule):
@@ -58,9 +68,20 @@ def main():
     prior=json.loads(results_path.read_text()) if args.resume and results_path.is_file() else None
     if prior and prior['iterations']!=args.iterations:
         raise ValueError('Resume requires the same iteration count')
+    odorutils.load_odors()
+    activities = {name: reference_activity(name) for name, _ in PANEL}
     rows=[row for row in prior['rows'] if row['exit_code']==0] if prior else []
+    for row in rows:
+        row['reference_activity'] = activities.get(row['ligand'], 'unknown')
     completed={(row['ligand'],row['state']) for row in rows}
-    for name,smiles,activity in PANEL:
+
+    def save_results():
+        results_path.write_text(json.dumps({
+            'purpose':'Mechanistic docking smoke test; scores do not establish agonism',
+            'iterations':args.iterations,'rows':rows},indent=2)+'\n')
+
+    for name,smiles in PANEL:
+        activity = activities[name]
         molecule=Chem.AddHs(Chem.MolFromSmiles(smiles))
         if AllChem.EmbedMolecule(molecule,randomSeed=11973)<0:
             raise ValueError(f'Embedding failed: {name}')
@@ -100,10 +121,9 @@ def main():
                          'reported_energy':float(totals[0]) if totals else None,
                          'primary_target':next((line[5:] for line in text.splitlines() if line.startswith('Pri: ')),None),
                          'geometry':geometry,'dock':str(dock)})
-            results_path.write_text(json.dumps({
-                'purpose':'Mechanistic docking smoke test; scores do not establish agonism',
-                'iterations':args.iterations,'rows':rows},indent=2)+'\n')
+            save_results()
             print(name,state,'reference='+activity,'accepted='+str(rows[-1]['accepted_poses']),flush=True)
+    save_results()
     return int(any(row['exit_code']!=0 for row in rows))
 
 

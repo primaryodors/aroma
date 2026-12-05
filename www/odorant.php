@@ -26,25 +26,13 @@ if (!$odor)
 $smiles = explode('|', $odor['smiles'])[0];
 $pairs = classified_pairs_for_odorant($odor['oid']);
 
-if (!file_exists($pqcorr = "../data/receptor_pq.json"))
-{
-    $correlations = correlate_receptors_aromanotes();
-
-    $f = fopen($pqcorr, "wb");
-    if (!$f) die("FAILED to open $pqcorr for writing.");
-    fwrite($f, preg_replace("/([ \t]*)([^\\s]*) ([\\[{])\n/", "\$1\$2\n\$1\$3\n", json_encode($correlations, JSON_PRETTY_PRINT)));
-    fclose($f);
-}
-else
-{
-    chdir(__DIR__);
-    $correlations = json_decode(file_get_contents($pqcorr), true);
-}
+$correlations = receptor_note_correlations();
 
 $predictions = [];
 $predvals = [];
 chdir(__DIR__);
-$dock_results = json_decode(file_get_contents("../predict/dock_results.json"), true);
+$dock_path = "../predict/dock_results.json";
+$dock_results = is_readable($dock_path) ? json_decode(file_get_contents($dock_path), true) : [];
 $odorname_under = str_replace(' ', '_', $odor["full_name"]);
 foreach ($dock_results ?? [] as $protid => $dr)
 {
@@ -344,9 +332,7 @@ arsort($predictions);
 
 foreach ($predictions as $rcpid => $score)
 {
-    $aep = array_filter(classified_pairs_for_receptor($rcpid), function ($pair) {
-        return pair_classification_level($pair['classification'] ?? null) > 0;
-    });
+    $aep = all_empirical_pairs_for_receptor($rcpid, false, true);
     $orphan = count($aep) ? false : true;
     echo "<tr>\n";
     $astyle = $orphan ? "font-style: italic;" : "";
@@ -361,7 +347,7 @@ foreach ($predictions as $rcpid => $score)
     $abn = $predvals[$rcpid]["active_n"];
     $ibn = $predvals[$rcpid]["inactive_n"];
 
-    echo "<td style=\"white-space: nowrap;\">".(pair_classification_level($pairs[$rcpid]['classification'] ?? null) > 0 ? "&#x2714;" : "&nbsp;")."</td>\n";
+    echo "<td style=\"white-space: nowrap;\">".(is_agonist(empirical_pair($rcpid, $odor['oid'])) > 0 ? "&#x2714;" : "&nbsp;")."</td>\n";
     $lig = urlencode(str_replace(' ', '_', $odor["full_name"]));
     echo "<td><a href=\"#\" onclick=\"show_dlmenu(event, '$rcpid', '$lig', '{$predvals[$rcpid]['Predate']}', '{$predvals[$rcpid]['Docker']}', '$abn', '$ibn');\">"
         .round($score, 4)."</a></td>";

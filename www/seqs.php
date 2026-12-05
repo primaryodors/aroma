@@ -84,25 +84,13 @@ foreach ($seqlns as $ln)
     }
 }
 
-foreach ($odors as $o)
+foreach (array_keys($odors) as $oid)
 {
-    if (isset($o['activity'])) foreach ($o['activity'] as $a)
+    foreach (classified_pairs_for_odorant($oid) as $rcpid => $pair)
     {
-        foreach ($a as $rcpid => $data)
-        {
-            if (@$data['adjusted_curve_top'] > 0) $prots[$rcpid]['has_agonists'] = true;
-            else if (isset($data['type'])) switch ($data['type'])
-            {
-                case 'vsa': case 'sa': case 'ma': case 'wa': case 'vwa':
-                    $prots[$rcpid]['has_agonists'] = true;
-                    break;
-                case 'ia':
-                    $prots[$rcpid]['has_inverse_agonists'] = true;
-                    break;
-                default:
-                    ;
-            }
-        }
+        $direction = is_agonist($pair);
+        if ($direction > 0) $prots[$rcpid]['has_agonists'] = true;
+        elseif ($direction < 0) $prots[$rcpid]['has_inverse_agonists'] = true;
     }
 }
 

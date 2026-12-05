@@ -5,6 +5,8 @@ import os
 import subprocess
 import traceback
 import tempfile
+from functools import cache
+from pathlib import Path
 
 try:
     from rdkit import Chem
@@ -50,38 +52,61 @@ def ordered_ligand_ids(rcpid):
     return list(dict.fromkeys([*ordered, *odors]))
 
 
+AGONIST_CLASSES = ('vsa', 'sa', 'ma', 'a', 'wa', 'vwa')
+_CLASS_ORDER = ('vsa', 'sa', 'ma', 'a', 'pa', 'wa', 'vwa', 'ia', 'na', '??')
+_CLASS_RANK = {code: rank for rank, code in enumerate(reversed(_CLASS_ORDER))}
+
+
+def _filter_pair_evidence(pair, suspect):
+    pair = dict(pair)
+    for field, outcome in (('references', 'classification'), ('antagonist_references', 'antagonist')):
+        if pair.get(field):
+            pair[field] = [ref for ref in pair[field] if str(ref) not in suspect]
+            if not pair[field]:
+                pair.pop(outcome, None)
+    return pair if pair.get('classification') or pair.get('antagonist') else None
+
+
+@cache
+def _pair_index():
+    folder = Path(__file__).resolve().parent
+    data = json.loads((folder / 'pairs.json').read_text(encoding='utf-8'))
+    suspect = {str(ref) for ref in data.get('suspect_references', [])}
+    by_receptor = {}
+    for entry in data.get('odorants', {}).values():
+        oid = entry.get('odorid')
+        if not oid:
+            continue
+        for receptor, pair in entry['receptors'].items():
+            by_receptor.setdefault(receptor, {})[oid] = _filter_pair_evidence(pair, suspect)
+    return by_receptor
+
+
+def empirical_pair(rcpid, oid):
+    if oid not in odors:
+        return None
+    return _pair_index().get(rcpid, {}).get(oid)
+
+
+def is_agonist(pair):
+    return bool(pair and pair.get('classification') in AGONIST_CLASSES)
+
+
 def empirical_pairs(rcpid, onedim=False, agonists_only=False):
-    global odors
     result = {}
-    for oid in odors.keys():
-        o = odors[oid]
-        if not o.get("activity"): continue
-        for url in o["activity"]:
-            acv = o["activity"][url]
-            for arcp in acv.keys():
-                if arcp != rcpid: continue
-                data = acv[arcp]
-                if agonists_only:
-                    if data.get("type") in ("na", "ia"):
-                        continue
-                    if data.get("adjusted_curve_top") is not None and float(data["adjusted_curve_top"]) <= 0:
-                        continue
-                if onedim:
-                    if data.get("type") == "na":
-                        result[oid] = 0
-                    elif data.get("type") == "ia":
-                        result[oid] = 0
-                    elif data.get("adjusted_curve_top") is not None and float(data["adjusted_curve_top"]) <= 0:
-                        result[oid] = 0
-                    elif data.get("adjusted_curve_top") is not None and float(data.get("adjusted_curve_top")) > 0:
-                        result[oid] = 1
-                    elif data.get("ec50") is not None and float(data.get("ec50")) < 0:
-                        result[oid] = 1
-                    else:
-                        result[oid] = 0
-                else:
-                    result[oid] = data
+    for oid in odors:
+        pair = empirical_pair(rcpid, oid)
+        if pair is not None and (not agonists_only or is_agonist(pair)):
+            result[oid] = int(is_agonist(pair)) if onedim else pair
     return result
+
+
+def top_agonist(rcpid, preferred=None):
+    pairs = empirical_pairs(rcpid, agonists_only=True)
+    if preferred in pairs:
+        return preferred
+    return max(pairs, key=lambda oid: _CLASS_RANK[pairs[oid]['classification']], default=None)
+
 
 def find_odorant(aroma):
     global odors

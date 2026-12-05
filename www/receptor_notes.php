@@ -3,7 +3,6 @@ $cwd = getcwd();
 chdir(__DIR__);
 require_once("../data/protutils.php");
 require_once("../data/odorutils.php");
-require_once("../data/statistics.php");
 chdir($cwd);
 
 global $prots, $odors;
@@ -12,55 +11,21 @@ function correlate_receptors_aromanotes()
 {
 	global $prots, $odors;
 
-    set_time_limit(3600);
-
-    $xvals = [];            // 2-dimensional per-receptor, per-odorant activity of the given receptor.
-    $yvals = [];            // 2 dimensional per-note, per-odorant presence or absence of each perceptual quality.
-
-    $ycount = [];
+    $xvals = [];            // Per-receptor response scores by odorant.
 
     foreach (array_keys($prots) as $rcpid)
     {
         $ep = all_empirical_pairs_for_receptor($rcpid, true);
-        // foreach ($ep as $k => $v) if ($v <= 0) unset($ep[$k]);
         if (count($ep) < 2) continue;
 
         $xvals[$rcpid] = [];
         foreach ($odors as $oid => $odor)
         {
-            $pair = best_empirical_pair($rcpid, $oid, true);
-            if (!isset($pair['adjusted_curve_top']))
-            {
-                if (@$pair['type'] == 'pa') $pair['adjusted_curve_top'] = 2.5;
-                if (@$pair['type'] == 'a') $pair['adjusted_curve_top'] = 5;
-                if (@$pair['type'] == 'vsa') $pair['adjusted_curve_top'] = 10;
-                if (@$pair['type'] == 'sa') $pair['adjusted_curve_top'] = 8;
-                if (@$pair['type'] == 'ma') $pair['adjusted_curve_top'] = 4;
-                if (@$pair['type'] == 'wa') $pair['adjusted_curve_top'] = 1;
-                if (@$pair['type'] == 'vwa') $pair['adjusted_curve_top'] = 0.1;
-            }
-            // if ($rcpid == "OR2AP1" && isset($pair['type'])) print_r($pair);
-            $xval = 0.0;
-            $samples = 0;
-            if (is_array($pair))
-            {
-                $adjustment = 1;
-                if ($odor['full_name'] == 'indole' || $odor['full_name'] == 'skatole') $adjustment = 0.333;        // Two odorants that are dominating lists they oughtn't.
-                if (isset($pair['adjusted_curve_top']))
-                {
-                    $xval += $adjustment * min($pair['adjusted_curve_top'], 10);
-                    $samples++;
-                }
-                if (isset($pair['ec50']))
-                {
-                    $xval -= $adjustment * $pair['ec50'];
-                    $samples++;
-                }
-                if ($samples) $xval /= $samples;
-            }
+            $adjustment = in_array($odor['full_name'], ['indole', 'skatole'], true) ? 0.333 : 1;
+            $xval = $adjustment * ($ep[$oid] ?? 0);
             $xvals[$rcpid][$oid] = $xval;
 
-            $btree = $prots[$rcpid]['btree'];
+            $btree = $prots[$rcpid]['btree'] ?? '';
             while (strlen($btree) > 5)
             {
                 $btree = substr($btree, 0, -1);
@@ -70,47 +35,49 @@ function correlate_receptors_aromanotes()
         }
     }
 
-    $notes = [];
+    $note_odorants = [];
+    $note_counts = [];
     foreach ($odors as $oid => $odor)
     {
         if (!isset($odor['aroma']) || !is_array($odor['aroma'])) continue;
+        $multiple_sources = count($odor['aroma']) > 1;
         foreach ($odor['aroma'] as $refurl => $pqlist)
         {
             if (!is_array($pqlist)) die("Problem with odorant ".print_r($odor, true));
-            $notes = array_merge($notes, $pqlist);
-        }
-    }
-    $notes = array_unique($notes);
-
-    foreach ($notes as $pq)
-    {
-        $yvals[$pq] = [];
-        $ycount[$pq] = 0;
-        foreach ($odors as $oid => $odor)
-        {
-            $yvals[$pq][$oid] = 0;
-            $crefs = (isset($odor['aroma']) && is_array($odor['aroma'])) ? count($odor['aroma']) : 0;
-            if ($crefs) foreach ($odor['aroma'] as $refurl => $pqlist)
+            foreach (array_unique($pqlist) as $pq)
             {
-                if ($crefs > 1 && $refurl == "http://www.primaryodors.org") continue;
-                if (in_array($pq, $pqlist))
-                {
-                    $yvals[$pq][$oid] = 1;
-                    $ycount[$pq]++;
-                }
+                $note_odorants[$pq] ??= [];
+                if ($multiple_sources && $refurl === "http://www.primaryodors.org") continue;
+                $note_odorants[$pq][$oid] = true;
+                $note_counts[$pq] = ($note_counts[$pq] ?? 0) + 1;
             }
         }
+    }
+
+    $sample_count = count($odors);
+    $note_variances = [];
+    foreach ($note_odorants as $pq => $matches)
+    {
+        $presence_count = count($matches);
+        if (($note_counts[$pq] ?? 0) < 3 || $presence_count === $sample_count) continue;
+        $note_variances[$pq] = $presence_count * (1 - $presence_count / $sample_count);
     }
 
     $correlations = [];
 
     foreach ($xvals as $rcpid => $xv)
     {
-        foreach ($yvals as $pq => $yv)
+        $mean = array_sum($xv) / $sample_count;
+        $response_variance = 0.0;
+        foreach ($xv as $response) $response_variance += ($response - $mean) ** 2;
+        if ($response_variance == 0) continue;
+
+        foreach ($note_variances as $pq => $note_variance)
         {
-            if ($ycount[$pq] < 3) continue;
-            $corr = correlationCoefficient($xv, $yv);
-            if ($corr > 0) $correlations[$rcpid][$pq] = $corr;
+            // Pearson covariance for a binary note uses only the odorants where the note is present.
+            $covariance = 0.0;
+            foreach ($note_odorants[$pq] as $oid => $_) $covariance += $xv[$oid] - $mean;
+            if ($covariance > 0) $correlations[$rcpid][$pq] = $covariance / sqrt($response_variance * $note_variance);
         }
     }
 
@@ -120,7 +87,7 @@ function correlate_receptors_aromanotes()
         $lbt = strlen($btree);
         foreach ($prots as $rcpid => $prot)
         {
-            if (substr($prot['btree'], 0, $lbt) != $btree) continue;
+            if (substr($prot['btree'] ?? '', 0, $lbt) != $btree) continue;
             foreach ($pqcorrs as $pq => $corr)
             {
                 if (@$correlations[$rcpid][$pq]) $correlations[$rcpid][$pq] += 0.2*$corr;
@@ -133,6 +100,34 @@ function correlate_receptors_aromanotes()
         if (@$correlations[$rcpid]) arsort($correlations[$rcpid]);
     }
 
+    return $correlations;
+}
+
+function receptor_note_correlations()
+{
+    $root = dirname(__DIR__);
+    $cache = "$root/data/receptor_pq.json";
+    $inputs = [__FILE__, "$root/www/pair_display.php", "$root/data/odorutils.php",
+               "$root/data/pairs.json", "$root/data/odorant.json", "$root/data/receptor.json",
+               "$root/data/reference.json"];
+    $fingerprint = fn() => implode('', array_map(fn($file) => hash_file('sha256', $file), $inputs));
+    $signature = $fingerprint();
+    $stored = is_readable($cache) ? json_decode(file_get_contents($cache), true) : null;
+    if (($stored['signature'] ?? null) === $signature && is_array($stored['correlations'] ?? null)) return $stored['correlations'];
+
+    $correlations = correlate_receptors_aromanotes();
+    if (is_writable(dirname($cache)) && $signature === $fingerprint())
+    {
+        $temporary = @tempnam(dirname($cache), '.aroma-notes-');
+        if ($temporary !== false)
+        {
+            $body = json_encode(['signature' => $signature, 'correlations' => $correlations]);
+            $mode = 0600 | (fileperms("$root/data/pairs.json") & 0044);
+            if ($body !== false && file_put_contents($temporary, $body) === strlen($body) && chmod($temporary, $mode))
+                @rename($temporary, $cache);
+            if (is_file($temporary)) unlink($temporary);
+        }
+    }
     return $correlations;
 }
 

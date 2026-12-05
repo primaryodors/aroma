@@ -62,13 +62,23 @@ class OdorantIdentityTest(unittest.TestCase):
             output = root / "out/OR1/OR1A1"
             for folder in (web, data, output):
                 folder.mkdir(parents=True)
-            for name in ("docklist.php",):
+            for name in ("docklist.php", "pair_display.php"):
                 shutil.copyfile(ROOT / "www" / name, web / name)
             shutil.copyfile(ROOT / "data/odorutils.php", data / "odorutils.php")
             database = json.loads((ROOT / "data/odorant.json").read_text())
             selected = {oid: database[oid] for oid in set(CASES.values()) if oid}
+            selected[CASES["ethyl phenylacetate"]]["activity"] = {
+                "https://example.com/legacy": {"OR1A1": {"type": "a", "ec50": -6.25, "adjusted_curve_top": 8.75}}
+            }
             (data / "odorant.json").write_text(json.dumps(selected))
             (data / "reference.json").write_text("{}")
+            (data / "pairs.json").write_text(json.dumps({
+                "classification_codes": {"vsa": "very strong agonist", "na": "non-agonist"},
+                "odorants": {
+                    name: {"odorid": CASES[name], "receptors": {"OR1A1": {"classification": classification}}}
+                    for name, classification in (("ethyl phenylacetate", "vsa"), ("ethylphenyl acetate", "na"))
+                },
+            }))
             (data / "protutils.php").write_text(
                 "<?php $prots=['OR1A1'=>[]]; $prod='test'; "
                 "function family_from_protid($p){return 'OR1';} "
@@ -92,11 +102,17 @@ class OdorantIdentityTest(unittest.TestCase):
                 current_name = database[CASES['ethylphenyl acetate']]['full_name']
                 self.assertIn(f'>{current_name}</a>', result.stdout)
                 self.assertIn('odor=ethylphenyl_acetate&mode=active', result.stdout)
+                self.assertIn('<th rowspan="2">Classification</th>', result.stdout)
+                self.assertIn('<td title="non-agonist">na</td>', result.stdout)
+                self.assertNotIn('EC<sub>50</sub>', result.stdout)
+                self.assertNotIn('-6.25/8.75', result.stdout)
                 if not oid:
                     self.assertIn('>ethyl phenylacetate</a>', result.stdout)
                     self.assertIn('odor=ethyl_phenylacetate&mode=active', result.stdout)
+                    self.assertIn('<td title="very strong agonist">vsa</td>', result.stdout)
                 else:
                     self.assertNotIn('>ethyl phenylacetate</a>', result.stdout)
+                    self.assertNotIn('<td title="very strong agonist">vsa</td>', result.stdout)
 
 
 if __name__ == "__main__":

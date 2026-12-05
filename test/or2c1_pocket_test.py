@@ -20,14 +20,15 @@ class OR2C1PocketTest(unittest.TestCase):
         self.assertIn('Cu +1 C5.42 C5.43 M5.46',catalog['OR2[MTV][0-9]{1,2}']['odorophores']['S']['mcoord'])
 
     def test_panel_labels_preserve_measured_controls_and_unknown_nonane(self):
-        catalog=json.loads((ROOT/'data/odorant.json').read_text())
-        by_name={row['full_name']:row for row in catalog.values()}
+        from data import odorutils
+        from or2c1_docking_panel import reference_activity
+
+        odorutils.load_odors()
         for name in ('octanethiol','nonanethiol','hexanethiol','heptanethiol'):
-            self.assertTrue(any('OR2C1' in study and study['OR2C1'].get('type') in ('a','sa','ma','wa','vsa')
-                                for study in by_name[name]['activity'].values()),name)
+            self.assertEqual(reference_activity(name), 'agonist', name)
         for name in ('1-octanol','1-nonanol','nonanal'):
-            self.assertEqual(by_name[name]['activity']['https://doi.org/10.1126/scisignal.2000016']['OR2C1']['type'],'na')
-        self.assertFalse(any('OR2C1' in study for study in by_name.get('nonane',{}).get('activity',{}).values()))
+            self.assertEqual(reference_activity(name), 'nonagonist', name)
+        self.assertEqual(reference_activity('nonane'), 'unknown')
 
 
 if __name__=='__main__':

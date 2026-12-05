@@ -41,11 +41,8 @@ function filter_prot($protid, $filter)
         break;
 
         case 'a':                   // Has agonists.
-        $ep = all_empirical_pairs_for_receptor($protid, true);
-        foreach ($ep as $k => $v) if ($v <= 0) unset($ep[$k]);
-        if (!count($ep)) $disp = false;
-        else if ($fnum && count($ep) < $fnum) $disp = false;
-        else if (max($ep) <= 0) $disp = false;
+        $ep = all_empirical_pairs_for_receptor($protid, false, true);
+        $disp = count($ep) >= max(1, $fnum);
         break;
 
         case 'i':                   // Has inverse agonists and/or antagonists.
@@ -56,9 +53,8 @@ function filter_prot($protid, $filter)
         break;
 
         case 'o':                   // Orphan.
-        $ep = all_empirical_pairs_for_receptor($protid, true);
-        foreach ($ep as $k => $v) if ($v == 0) unset($ep[$k]);
-        if (count($ep)) $disp = false;
+        $ep = all_empirical_pairs_for_receptor($protid);
+        $disp = !array_filter($ep, 'is_agonist');
         break;
 
         case 's':

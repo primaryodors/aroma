@@ -147,8 +147,8 @@ foreach ($allmodes as $k => $v)
         <th>Odorant</th>
         <th>Dock Date</th>
         <th colspan="<?php echo count($allmodes); ?>" class="hop">Enthalpy, Occlusion, # Poses</th>
-        <th>Agonist Y/N,</td>
-        <th>Prediction</td>
+        <th rowspan="2">Classification</th>
+        <th>Prediction</th>
     </tr>
     <tr><th>ID</th>
         <th>Name</th>
@@ -165,8 +165,7 @@ foreach ($allmodes as $k => $v)
                 echo "<th class=\"mode$m\">+GNA$m</th>\n";
         }
         ?>
-        <th>EC<sub>50</sub>, crvtop</td>
-        <th>Score</td>
+        <th>Score</th>
     </tr>
 <?php
 
@@ -196,7 +195,6 @@ $graphdat =
     3 => []
 ];
 $right = $wrong = 0;
-$topxy = $ec50xy = ["x" => [], "y" => []];
 foreach ($prots as $protid => $p)
 {
     if (isset($_REQUEST['r']) && $protid != $_REQUEST['r']) continue;
@@ -215,17 +213,8 @@ foreach ($prots as $protid => $p)
 
         if (isset($_REQUEST['o']) && $o['oid'] != $_REQUEST['o']) continue;
 
-        if (@$_REQUEST['e'])
-        {
-            if (!isset($o['activity'])) continue;
-            $found = false;
-            foreach ($o['activity'] as $url => $ldat)
-            {
-                if (isset($ldat[$protid])) $found = true;
-                if ($found) break;
-            }
-            if (!$found) continue;
-        }
+        $pair = $o ? empirical_pair($protid, $o['oid']) : null;
+        if (!empty($_REQUEST['e']) && $pair === null) continue;
 
         $rowid = "$protid~$odor";
         if (!isset($rows[$rowid])) $rows[$rowid] = [];
@@ -375,48 +364,7 @@ foreach ($prots as $protid => $p)
         $rows[$rowid]["nump_$mode"] = $nump;
         $rows[$rowid]["occl_$mode"] = $occl;
 
-        $agonist = "?";
-        $pair = best_empirical_pair($protid, $odor, true);
-        if ($pair)
-        {
-            if (isset($pair["adjusted_curve_top"])) $rows[$rowid]["top"] = round($pair["adjusted_curve_top"], 3);
-            if (isset($pair["ec50"])) $rows[$rowid]["ec50"] = $pair["ec50"];
-            if (isset($pair["adjusted_curve_top"]))
-            {
-                $act = floatval($pair["adjusted_curve_top"]);
-                if ($act > 0) $agonist = "Y";
-                else if (!$act) $agonist = "N";
-                else $agonist = "inv";
-            }
-            elseif (isset($pair["ec50"]))
-            {
-                $ec50 = floatval($pair["ec50"]);
-                if ($ec50 < 0) $agonist = "Y";
-                else $agonist = "N";
-            }
-            elseif (isset($pair["type"]))
-            {
-                switch ($pair["type"])
-                {
-                    case "a": case "vsa": case "sa": case "ma": case "wa": case "vwa":
-                        $agonist = "Y";
-                        break;
-
-                    case "pa":
-                        $agonist = "Y?";
-                        break;
-
-                    case "ia":
-                        $agonist = "inv";
-                        break;
-
-                    default:
-                        $agonist = "N";
-                }
-            }
-            elseif (@$pair["antagonist"] == "Y") $agonist = "ant";
-        }
-        $rows[$rowid]["agonist"] = $agonist;
+        $rows[$rowid]['classification'] = $pair['classification'] ?? null;
     }
 
     foreach ($rows as $k => $r)
@@ -444,8 +392,8 @@ foreach ($prots as $protid => $p)
                 $benerg_raw_active = $benerg_raw_[$mode];
             }
         }
-        $top = $ec50 = false;
         extract($r);
+        $classification = $r['classification'] ?? null;
 
         echo "<tr>\n";
 
@@ -549,9 +497,8 @@ foreach ($prots as $protid => $p)
         echo @"<td>" . ($nump_active ?: "-") . " / " . ($nump_inactive ?: "-") . "</td>\n";
         */
 
-        $dtop = $top ?: "-";
-        $dec50 = $ec50 ?: "-";
-        echo @"<td>$agonist $dec50/$dtop</td>\n";
+        $label = $classification === null ? 'No classification' : pair_classification_label($classification);
+        echo '<td title="'.htmlspecialchars($label).'">'.htmlspecialchars($classification ?? '—')."</td>\n";
 
         if ($benerg_inactive > 0) $benerg_inactive = 0;
         if ($occl_active >= 0.3)
@@ -564,17 +511,6 @@ foreach ($prots as $protid => $p)
         }
         else $prediction = 0;
 
-        if ($top)
-        {
-            $topxy['x'][] = floatval($top);
-            $topxy['y'][] = $prediction;
-        }
-        if ($ec50)
-        {
-            $ec50xy['x'][] = floatval($ec50);
-            $ec50xy['y'][] = $prediction;
-        }
-
         $prediction = round($prediction, 2);
 
         $color = "";
@@ -584,7 +520,7 @@ foreach ($prots as $protid => $p)
         }
         else
         {
-            if ($agonist == 'Y')
+            if ($classification !== null && is_agonist(['classification' => $classification]) > 0)
             {
                 $graphdat[0][] = [$benerg_active, $occl_active, $prediction];
                 $graphdat[2][] = [$benerg_active - $benerg_inactive, $occl_active, $prediction];
@@ -593,11 +529,7 @@ foreach ($prots as $protid => $p)
                     $color = "color: #0c0;";
                     $right++;
                 }
-                else if ($top && $top < 2.5)
-                {
-                    $color = "color: #f90;";
-                }
-                else if (!$top && $ec50 > -3)
+                else if (in_array($classification, ['wa', 'vwa'], true))
                 {
                     $color = "color: #f90;";
                 }
@@ -607,20 +539,11 @@ foreach ($prots as $protid => $p)
                     $wrong++;
                 }
             }
-            if ($agonist == 'Y?')
+            elseif ($classification === 'pa')
             {
-                if ($prediction > 0)
-                {
-                    $color = "color: #0cc;";
-                    $right++;
-                }
-                else
-                {
-                    $color = "color: #960;";
-                    $wrong++;
-                }
+                $color = $prediction > 0 ? "color: #0cc;" : "color: #960;";
             }
-            else if ($agonist == 'inv' || $agonist == 'ant')
+            else if ($classification === 'ia')
             {
                 $graphdat[1][] = [$benerg_active, $occl_active, $prediction];
                 $graphdat[3][] = [$benerg_active - $benerg_inactive, $occl_active, $prediction];
@@ -639,7 +562,7 @@ foreach ($prots as $protid => $p)
                     $wrong++;
                 }
             }
-            else if ($agonist == 'N')
+            else if ($classification === 'na')
             {
                 $graphdat[1][] = [$benerg_active, $occl_active, $prediction];
                 $graphdat[3][] = [$benerg_active - $benerg_inactive, $occl_active, $prediction];
@@ -675,9 +598,6 @@ file_put_contents($dbsrfn, json_encode_pretty($dockbsr));
 if ($right + $wrong)
 {
     if (!@$_REQUEST["f"]) echo "<p>Accuracy: " . round(100.0 * floatval($right) / ($right+$wrong), 2) . "%<br>";
-    /* echo "Correlations:";
-    if (count($topxy['x']) > 3) echo " Top = " . round(correlationCoefficient($topxy['x'], $topxy['y']), 4);
-    if (count($ec50xy['x']) > 3) echo " EC<sub>50</sub> = " . round(correlationCoefficient($ec50xy['x'], $ec50xy['y']), 4); */
     echo "</p>"; 
 }
 ?>

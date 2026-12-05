@@ -119,7 +119,7 @@ for ln in lines:
         if not var[vark].get(c): var[vark][c] = 1
         else: var[vark][c] += 1
 
-        ligands = len(data.odorutils.empirical_pairs(orid, True))
+        ligands = len(data.odorutils.empirical_pairs(orid, agonists_only=True))
         if not c in var_has[vark]: var_has[vark][c] = ""
         if ligands: var_has[vark][c] += deorphan + orid + reset + " "
         else: var_has[vark][c] += orphan + orid + reset + " "

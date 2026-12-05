@@ -1,4 +1,5 @@
 <?php
+require_once(__DIR__.'/../www/pair_display.php');
 
 global $odors, $refs;
 
@@ -21,11 +22,6 @@ $synonyms =										// sienna is a cinnanom of synomyn
 foreach ($odors as $oid => $odor)
 {
 	$odors[$oid]["oid"] = $oid;
-	if (!empty($odor["activity"])) foreach ($odor["activity"] as $url => $acv)
-	{
-		if (@$refs[$url]["hidden"]) unset($odors[$oid]["activity"][$url]);
-	}
-
 	if (!empty($odor["aroma"])) foreach ($odor["aroma"] as $url => $aroma)
 	{
 		if (!is_array($aroma)) die("Data error: ".print_r($odor, true));
@@ -108,115 +104,42 @@ function hellenicize($what)
 	return $what;
 }
 
+function empirical_pair($protein, $oid)
+{
+    return catalog_classified_pairs()[$oid][$protein] ?? null;
+}
+
 function best_empirical_pair($protein, $aroma, $as_object = false)
 {
-	global $odors, $sepyt;
-
-	$btyp = $sepyt["?"];
-	$obj = [];
-
-	$o = find_odorant($aroma);
-
-	if ($o)
-	{
-		if (@$o['activity']) foreach ($o['activity'] as $ref => $acv)
-		{
-			if (isset($acv[$protein]))
-			{
-				// echo @"<!-- Reference $ref says {$o['full_name']} is top {$acv[$protein]['adjusted_curve_top']} ec50 {$acv[$protein]['ec50']} for $protein. -->\n";
-
-				if (isset($acv[$protein]['adjusted_curve_top']) &&
-					(!isset($obj['adjusted_curve_top']) || ($obj['adjusted_curve_top'] < floatval($acv[$protein]['adjusted_curve_top']))))
-				{
-					$obj['adjusted_curve_top'] = floatval($acv[$protein]['adjusted_curve_top']);
-					$obj['reft'] = $ref;
-					$btyp = @$sepyt[trim($acv[$protein]['type'])];
-				}
-				if (isset($acv[$protein]['ec50']) &&
-					(!isset($obj['ec50']) || ($obj['ec50'] > floatval($acv[$protein]['ec50']))))
-				{
-					$obj['ec50'] = floatval($acv[$protein]['ec50']);
-					$obj['refe'] = $ref;
-					$btyp = @$sepyt[trim($acv[$protein]['type'])];
-				}
-				if (isset($acv[$protein]['type'])) $obj['type'] = $acv[$protein]['type'];
-				if (isset($acv[$protein]['antagonist'])) $obj['antagonist'] = $acv[$protein]['antagonist'];
-			}
-		}
-	}
-
-	$obj['ref'] = @$obj['refe'] ?: @$obj['reft'];
-	unset($obj['reft']);
-	unset($obj['refe']);
-	if (@$obj['ec50'] < 0 && isset($obj['adjusted_curve_top']) && @$obj['adjusted_curve_top'] == 0) unset($obj['adjusted_curve_top']);
-
-	return $as_object ? $obj : $btyp;
+    global $sepyt;
+    $odor = find_odorant($aroma);
+    $pair = $odor ? (empirical_pair($protein, $odor['oid']) ?? []) : [];
+    $code = $pair['classification'] ?? null;
+    if (!$as_object) return $sepyt[$code] ?? ($code === 'a' ? $sepyt['ma'] : $sepyt['?']);
+    if ($code !== null) $pair['type'] = $code;
+    $reference = $pair['references'][0] ?? $pair['antagonist_references'][0] ?? null;
+    $pair['ref'] = pair_classification_data()['references'][$reference] ?? null;
+    return $pair;
 }
 
 function empirical_response($protein, $odorobj)
 {
-	global $sepyt;
-	
-	$retval = false;
-	if (isset($odorobj['activity'])) foreach ($odorobj['activity'] as $ref => $acv)
-	{
-		if (isset($acv[$protein]))
-		{
-			if (!$retval) $retval = $acv[$protein];
-			else
-			{
-				if (isset($acv[$protein]['adjusted_curve_top']) && $acv[$protein]['adjusted_curve_top'] > @$retval['adjusted_curve_top'])
-					$retval['adjusted_curve_top'] = $acv[$protein]['adjusted_curve_top'];
-				if (isset($acv[$protein]['ec50']) && $acv[$protein]['ec50'] < @$retval['ec50'])
-					$retval['ec50'] = $acv[$protein]['ec50'];
-				if (isset($acv[$protein]['type']) && isset($retval['type']) && $sepyt[$acv[$protein]['type']] > $sepyt[$retval['type']])
-					$retval['type'] = $acv[$protein]['type'];
-			}
-		}
-	}
-	
-	return $retval;
+    $oid = $odorobj['oid'] ?? (find_odorant($odorobj['full_name'] ?? '')['oid'] ?? null);
+    return $oid ? (empirical_pair($protein, $oid) ?? false) : false;
 }
 
 function is_agonist($response)
 {
-	if (isset($response['adjusted_curve_top']))
-	{
-		if ($response['adjusted_curve_top'] > 0) return 1;
-		else if ($response['adjusted_curve_top'] < 0) return -1;
-		else return 0;
-	}
-	if (isset($response['type']) && $response['type'] != '?')
-	{
-		if ($response['type'] == 'ia') return -1;
-		if ($response['type'] == 'na') return 0;
-		return 1;
-	}
-	if (isset($response['ec50']))
-	{
-		if ($response['ec50'] < 0) return 1;
-		else return 0;
-	}
-	
-	return 0;
+    $code = $response['classification'] ?? null;
+    if ($code === 'ia') return -1;
+    return (int)($code !== 'pa' && pair_classification_level($code) > 0);
 }
 
 function has_antagonists($protein)
 {
-	global $odors;
-	
-	foreach ($odors as $oid => $o)
-	{
-		if (isset($o['activity'])) foreach ($o['activity'] as $ref => $acv)
-		{
-			if (isset($acv[$protein]))
-			{
-				if (@$acv[$protein]['antagonist']) return true;
-			}
-		}
-	}
-
-	return false;
+    foreach (all_empirical_pairs_for_receptor($protein) as $pair)
+        if (!empty($pair['antagonist'])) return true;
+    return false;
 }
 
 function make_clickable_notes($notes)
@@ -229,95 +152,28 @@ function make_clickable_notes($notes)
 
 function all_empirical_pairs_for_receptor($protein, $return_1dim = false, $agonists_only = false)
 {
-	global $odors, $prots;
+    global $odors, $prots;
+    static $by_receptor = [];
 
-	$array = [];
-	$sortable = [];
-	
-	foreach ($odors as $oid => $o)
-	{
-		if (isset($o['activity'])) foreach ($o['activity'] as $ref => $acv)
-		{
-			if (isset($acv[$protein]))
-			{
-				if ($agonists_only)
-				{
-					if (isset($acv[$protein]['adjusted_curve_top']) && @$acv[$protein]['adjusted_curve_top'] <= 0) continue;
-					if (@$acv[$protein]['type'] == "na" || @$acv[$protein]['type'] == "ia" || @$acv[$protein]['type'] == "?") continue;
-				}
+    if (!isset($by_receptor[$protein]))
+    {
+        $pairs = [];
+        foreach (array_keys($odors) as $oid)
+        {
+            $pair = empirical_pair($protein, $oid);
+            if ($pair !== null) $pairs[$oid] = $pair;
+        }
+        uasort($pairs, 'compare_pair_classifications');
 
-				if (!isset($array[$oid]))
-				{
-					if (@$acv[$protein]['type'] == 'na') $acv[$protein]['adjusted_curve_top'] = 0;
-					$array[$oid] = $acv[$protein];
-					if (@$acv[$protein]['type'] == 'a') $array[$oid]['top_ref'] = $ref;
-					if (isset($array[$oid]['adjusted_curve_top'])) $array[$oid]['top_ref'] = $ref;
-					if (isset($array[$oid]['ec50'])) $array[$oid]['ec50_ref'] = $ref;
-					if (isset($acv[$protein]['antagonist'])) $array[$oid]['ant_ref'] = $ref;
-				}
-				else
-				{
-					if (@$acv[$protein]['adjusted_curve_top'] > (@$array[$oid]['adjusted_curve_top']?:0))
-					{
-						$array[$oid]['adjusted_curve_top'] = $acv[$protein]['adjusted_curve_top'];
-						$array[$oid]['top_ref'] = $ref;
-					}
-					if (isset($acv[$protein]['ec50']) && @$acv[$protein]['ec50'] < (@$array[$oid]['ec50'] ?: 0))
-					{
-						$array[$oid]['ec50'] = $acv[$protein]['ec50'];
-						$array[$oid]['ec50_ref'] = $ref;
-					}
-					if (isset($acv[$protein]['antagonist'])) $array[$oid]['ant_ref'] = $ref;
-				}
+        $top = $prots[$protein]['best_agonist'] ?? null;
+        if (isset($pairs[$top]) && is_agonist($pairs[$top]) > 0) $pairs = [$top => $pairs[$top]] + $pairs;
+        $by_receptor[$protein] = $pairs;
+    }
 
-				$value = 0.0;
-				$samples = 0;
-				if (@$array[$oid]['adjusted_curve_top'])
-				{
-					$value += $array[$oid]['adjusted_curve_top'];
-					$array[$oid]['top_ref'] = $ref;
-					$samples++;
-				}
-				else if (@$array[$oid]['type'] == 'a' || preg_match("/^v?[smw]a$/", @$array[$oid]['type']))
-				{
-					$value += 1;
-					$array[$oid]['top_ref'] = $ref;
-					$samples++;
-				}
-				if (@$array[$oid]['ec50'] && $value >= 0)
-				{
-					$value -= $array[$oid]['ec50']*1.6;
-					$array[$oid]['ec50_ref'] = $ref;
-					$samples++;
-				}
-
-				if ($samples) $value /= $samples;
-				if (@$array[$oid]['antagonist'])
-				{
-					$array[$oid]['ant_ref'] = $ref;
-					$value -= 0.0001;
-				}
-				if (isset($prots[$protein]["best_agonist"]) && $oid == $prots[$protein]["best_agonist"])
-				{
-					$array[$oid]['best'] = 1;
-					$value += 1e9;
-				}
-				$sortable[$oid] = $value;
-			}
-		}
-	}
-
-	arsort($sortable);
-	if ($return_1dim) return $sortable;
-
-	$retval = [];
-
-	foreach ($sortable as $oid => $value)
-	{
-		$retval[$oid] = $array[$oid];
-	}
-
-	return $retval;
+    $pairs = $by_receptor[$protein];
+    if ($agonists_only) $pairs = array_filter($pairs, fn($pair) => is_agonist($pair) > 0);
+    if ($return_1dim) return array_map(fn($pair) => pair_classification_level($pair['classification'] ?? null) ?? 0, $pairs);
+    return $pairs;
 }
 
 function check_isomers($ligname, $randomize=true)

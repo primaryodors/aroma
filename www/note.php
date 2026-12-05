@@ -13,20 +13,7 @@ if (!$note)
     exit;
 }
 
-if (!file_exists($pqcorr = "../data/receptor_pq.json"))
-{
-    $correlations = correlate_receptors_aromanotes();
-
-    $f = fopen($pqcorr, "wb");
-    if (!$f) die("FAILED to open $pqcorr for writing.");
-    fwrite($f, preg_replace("/([ \t]*)([^\\s]*) ([\\[{])\n/", "\$1\$2\n\$1\$3\n", json_encode($correlations, JSON_PRETTY_PRINT)));
-    fclose($f);
-}
-else
-{
-    chdir(__DIR__);
-    $correlations = json_decode(file_get_contents($pqcorr), true);
-}
+$correlations = receptor_note_correlations();
 
 $orlist = [];
 foreach ($correlations as $orid => $ornotes)

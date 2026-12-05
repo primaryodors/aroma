@@ -4,9 +4,7 @@ require_once(__DIR__ . '/protutils.php');
 require_once(__DIR__ . '/odorutils.php');
 
 $receptor = $argv[1] ?? '';
-$ordered = array_keys(all_empirical_pairs_for_receptor($receptor));
-$top = $prots[$receptor]['best_agonist'] ?? null;
-if ($top && isset($odors[$top])) array_unshift($ordered, $top);
+$ordered = array_keys(classified_pairs_for_receptor($receptor));
 
 // The page appends prediction-only ligands after the empirical rows.
 $prediction_file = __DIR__ . '/../predict/dock_results.json';

@@ -22,21 +22,7 @@ if (@$_REQUEST['add'])
     if ($o) $mixture[$o['oid']] = floatval(@$_REQUEST['addwt'] ?: 1);
 }
 
-if (!file_exists($pqcorr = "../data/receptor_pq.json"))
-{
-    $correlations = correlate_receptors_aromanotes();
-    // die("<pre>".print_r($correlations, true));
-
-    $f = fopen($pqcorr, "wb");
-    if (!$f) die("FAILED to open $pqcorr for writing.");
-    fwrite($f, preg_replace("/([ \t]*)([^\\s]*) ([\\[{])\n/", "\$1\$2\n\$1\$3\n", json_encode($correlations, JSON_PRETTY_PRINT)));
-    fclose($f);
-}
-else
-{
-    chdir(__DIR__);
-    $correlations = json_decode(file_get_contents($pqcorr), true);
-}
+$correlations = receptor_note_correlations();
 
 
 $page_title = $mixttl;
@@ -91,114 +77,47 @@ foreach ($mixtbl as $r) echo "<tr><td>".implode("</td><td>", $r)."</td></tr>\n";
 </table>
 </form>
 
-<div class="scrollh" style="heaight: 300px;">
+<div class="scrollh">
 <?php
-$dbgec50 = 0;
-$agby = [];
-$antby = [];
-$rcptbl = [];
-foreach ($mixtbl as $oid => $r)
+$responses = [];
+foreach (array_keys($mixtbl) as $oid)
 {
-    $odor = $odors[$oid];
-    $amtww = $mixture[$oid];
-    $molarp = $r[3] / 100;
-
-    $lacv = [];
-    if (@$odor['activity']) foreach ($odor['activity'] as $ref => $acv)
+    $name = htmlspecialchars($odors[$oid]['full_name']);
+    foreach (classified_pairs_for_odorant($oid) as $rcpid => $pair)
     {
-        // echo "$ref\n";
-        foreach ($acv as $rcpid => $a)
+        $code = $pair['classification'] ?? null;
+        $direction = is_agonist($pair);
+        if ($direction > 0 || $code === 'pa')
         {
-            if (!isset($lacv[$rcpid])) $lacv[$rcpid] = $a;
-            else
-            {
-                if (@$a['adjusted_curve_top'] > (@$lacv[$rcpid]['adjusted_curve_top']?:0)) $lacv[$rcpid]['adjusted_curve_top'] = $a['adjusted_curve_top'];
-                if (@$a['ec50'] && $a['ec50'] < (@$lacv[$rcpid]['ec50']?:0)) $lacv[$rcpid]['ec50'] = $a['ec50'];
-                if (@$a['antagonist']) $lacv[$rcpid]['antagonist'] = 1;
-            }
+            $label = htmlspecialchars(pair_classification_label($code));
+            $responses[$rcpid]['agonists'][] = "$name (<abbr title=\"$label\">$code</abbr>)";
         }
-    }
-
-    foreach ($lacv as $rcpid => $a)
-    {
-        $p = @$rcptbl[$rcpid] ?: [$rcpid, 0.0, "", substr(get_notes_for_receptor($rcpid, $correlations), 0, 123)];
-
-        if (!isset($agby[$rcpid])) $agby[$rcpid] = [];
-        if (!isset($antby[$rcpid])) $antby[$rcpid] = [];
-
-        $top = $ec50 = 0;
-        if (isset($a['adjusted_curve_top']) && isset($a['ec50']))
-        {
-            $top = floatval($a['adjusted_curve_top']);
-            $ec50 = floatval($a['ec50']);
-        }
-        else if (isset($a['ec50']))
-        {
-            $f = floatval($a['ec50']);
-            $ec50 = $f;
-            $top = 10; // -($f+3.7)*5.3;
-        }
-        else if (isset($a['adjusted_curve_top']))
-        {
-            $top = floatval($a['adjusted_curve_top']);
-            $ec50 = -5; // -abs($top/5.3 - 3.7);
-        }
-
-        if ($top > 0 || $ec50 < 0)
-        {
-            // The way a dose-response curve works is you have a sigmoid function where the logarithm of the concentration
-            // determines the response, with the sigmoid crossing 50% at the ec50. You multiply this sigmoid by the curve
-            // top, and that's your estimated activation level.
-            $concn = 1.3e-3 * $molarp;            // Ideally we would base the multiplier off the vapor pressure.
-            $p[1] += hill($concn, $top, pow(10.0, $ec50));
-        }
-
-        if ($top < 0 || @$a['antagonist'])
-        {
-            $p[2] = "Y";
-            $antby[$rcpid][] = $odor['full_name'];
-        }
-        else if ($top > 0 || $ec50 < 0) $agby[$rcpid][] = $odor['full_name'];
-
-        if ($top || $ec50 || @$a['antagonist']) $rcptbl[$rcpid] = $p;
+        if ($direction < 0)
+            $responses[$rcpid]['inhibitory'][] = "$name (<abbr title=\"inverse agonist\">ia</abbr>)";
+        if (!empty($pair['antagonist']))
+            $responses[$rcpid]['inhibitory'][] = "$name (antagonist)";
     }
 }
-
-function rcpsort($a, $b)
-{
-    if ($a[1] == $b[1]) return 0;
-    else return ($a[1] < $b[1]) ? 1 : -1;
-}
-
-uasort($rcptbl, 'rcpsort');
+ksort($responses, SORT_NATURAL);
 
 ?>
 
 <table class="rcplist">
 <tr>
     <th>Receptor</th>
-    <th>Est. Activity</th>
-    <th>Antagonized?</th>
+    <th>Agonist and probable agonist ingredients</th>
+    <th>Inverse agonist and antagonist ingredients</th>
     <th>Correlated Notes</th>
 </tr>
 <?php
-foreach ($rcptbl as $rcpid => $r)
+foreach ($responses as $rcpid => $response)
 {
-    $r[0] = "<a href=\"receptor.php?r={$r[0]}\" target=\"_rcp\">{$r[0]}</a>";
-    $r[1] = round($r[1], 3);
-    $bk = $r[2] ? "background-color: #2b2622;" : "";
-    echo "<tr onclick=\"$('.hidable_$rcpid').show();\" style=\"$bk\"><td>".implode("</td><td>", $r)."</td></tr>\n";
-
-    if (count($agby[$rcpid]))
-    {
-        $ag = implode(", ", array_unique($agby[$rcpid]));
-        echo "<tr class=\"hidable_$rcpid\" style=\"background-color: #2b4e42; display: none;\" onclick=\"$(this).hide();\"><td colspan=\"5\">Agonized by: $ag</td></tr>\n";
-    }
-
-    if (count($antby[$rcpid]))
-    {
-        $ant = implode(", ", array_unique($antby[$rcpid]));
-        echo "<tr class=\"hidable_$rcpid\" style=\"background-color: #2b1c26; display: none;\" onclick=\"$(this).hide();\"><td colspan=\"5\">Antagonized by: $ant</td></tr>\n";
-    }
+    $agonists = implode(', ', $response['agonists'] ?? []) ?: '—';
+    $inhibitory = implode(', ', $response['inhibitory'] ?? []) ?: '—';
+    $notes = htmlspecialchars(substr(get_notes_for_receptor($rcpid, $correlations), 0, 123));
+    echo "<tr><td><a href=\"receptor.php?r=$rcpid\" target=\"_rcp\">$rcpid</a></td>"
+        ."<td>$agonists</td><td>$inhibitory</td><td>$notes</td></tr>\n";
 }
-
+?>
+</table>
+</div>

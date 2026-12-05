@@ -32,7 +32,7 @@ class DocklistFallbackTest(unittest.TestCase):
                 )
                 (data / "odorutils.php").write_text(
                     "<?php function find_odorant($v){return ['oid'=>'test','full_name'=>'Test ligand'];} "
-                    "function best_empirical_pair($p,$o,$a){return false;}"
+                    "function empirical_pair($p,$o){return null;}"
                 )
                 (data / "statistics.php").write_text("<?php function equilibrium($a,$b){return 0;}")
                 (web / "dlmenu.php").write_text(

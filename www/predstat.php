@@ -4,31 +4,23 @@ require_once("../data/protutils.php");
 require_once("../data/odorutils.php");
 require_once("../data/statistics.php");
 
-$dr = json_decode(file_get_contents("../predict/dock_results.json"), true);
+$file = "../predict/dock_results.json";
+$dr = is_file($file) ? json_decode(file_get_contents($file), true) : [];
 
 $corr = $fail = 0;
 
-foreach ($dr as $rcpid => $ligands)
+foreach ($dr ?? [] as $rcpid => $ligands)
 {
     foreach ($ligands as $ligand => $result)
     {
-        $actual = strtolower(@$result["Actual"]);
-        $predict = strtolower(@$result["Predicted"]);
-
-        if (!$actual || $actual == "(unknown)")
-        {
-            continue;
-        }
-        else if ($actual == "agonist")
-        {
-            if ($predict == "agonist") $corr++;
-            else $fail++;
-        }
-        else
-        {
-            if ($predict == "agonist") $fail++;
-            else $corr++;
-        }
+        $odor = find_odorant($ligand);
+        if (!$odor || empty($result['Predicted'])) continue;
+        $pair = empirical_pair($rcpid, $odor['oid']);
+        $code = $pair['classification'] ?? null;
+        $agonist = is_agonist($pair) > 0;
+        if (!$agonist && !in_array($code, ['na', 'ia'], true)) continue;
+        if ((strtolower($result['Predicted']) === 'agonist') === $agonist) $corr++;
+        else $fail++;
     }
 }
 

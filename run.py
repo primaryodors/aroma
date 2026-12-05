@@ -128,10 +128,8 @@ if re.match("([A-Y]+[0-9]{1,2}[.][0-9]{2},?)+", popt):
     resseek = popt.split(",")
     popt = "res"
 
-if (popt != "*" and popt != "emp" and popt != "ago" and popt != "top") and oid:
-    if "ago" in sys.argv: lopt = "ago"
-    elif "emp" in sys.argv: lopt = "emp"
-    elif "top" in sys.argv: lopt = "top"
+if oid and popt not in ("emp", "ago", "top"):
+    lopt = next((flag for flag in ("ago", "emp", "top") if flag in sys.argv[3:]), lopt)
 
 if len(sys.argv) > 3:
     for i in range(3, len(sys.argv)):
@@ -163,6 +161,9 @@ for rcpid in data.protutils.prots.keys():
                 if int(data.protutils.prots[rcpid]["expression"]) < minexpr: continue
             elif not re.match(popt, rcpid): continue
 
+    if popt == "top" or lopt == "top":
+        top_ligand = data.odorutils.top_agonist(rcpid, data.protutils.prots[rcpid].get("best_agonist"))
+
     ligand_ids = [oid] if oid else data.odorutils.ordered_ligand_ids(rcpid)
     for ligid in ligand_ids:
         if oid:
@@ -170,41 +171,17 @@ for rcpid in data.protutils.prots.keys():
         else:
             o = data.odorutils.odors[ligid]
 
-        isemp = False
-        isago = False
-        isinv = False
-        isant = False
-        if "activity" in o:
-            for url in o["activity"].keys():
-                acv = o["activity"][url]
-                if rcpid in acv:
-                    isemp = True
-                    if "adjusted_curve_top" in acv[rcpid]:
-                        if float(acv[rcpid]["adjusted_curve_top"]) > 0:
-                            isago = True
-                        elif float(acv[rcpid]["adjusted_curve_top"]) < 0:
-                            isinv = True
-                    elif "type" in acv[rcpid]:
-                        if acv[rcpid]["type"] in ["vsa", "sa", "ma", "wa", "pa", "a"]:
-                            isago = True
-                        elif acv[rcpid]["type"] == "ia":
-                            isinv = True
-                    elif "ec50" in acv[rcpid]:
-                        isago = True
-
-                    if str(acv[rcpid].get("antagonist", "")).strip().upper() in {"Y", "YES", "1", "TRUE"}:
-                        isant = True
+        pair = data.odorutils.empirical_pair(rcpid, ligid)
+        classification = pair.get("classification") if pair else None
+        isago = data.odorutils.is_agonist(pair)
 
         if lopt != "*" or popt != "*":
             if popt == "emp" or lopt == "emp":
-                if not isemp: continue
+                if pair is None: continue
             elif popt == "ago" or lopt == "ago":
-                if not "activity" in o: continue
                 if not isago: continue
-            elif lopt == "top":
-                p = data.protutils.prots[rcpid]
-                if not "best_agonist" in p: continue
-                if ligid != p["best_agonist"]: continue
+            elif popt == "top" or lopt == "top":
+                if ligid != top_ligand: continue
             elif lopt == "jk":
                 skipdock = True
             elif not oid:
@@ -278,11 +255,10 @@ for rcpid in data.protutils.prots.keys():
                     and fmt > os.path.getmtime("bin/aromadock"):
                         continue
 
-            acvmsg = "antagonist" if isant \
+            acvmsg = "antagonist" if pair and pair.get("antagonist") \
                 else "agonist" if isago \
-                else "inverse agonist" if isinv \
-                else "non-agonist" if isemp \
-                else "unknown activity"
+                else {"ia": "inverse agonist", "na": "non-agonist", "pa": "probable agonist",
+                      "??": "inconclusive"}.get(classification, "unknown activity")
             print(f"Beginning {rcpid}:{suff} ~ {o['full_name']} ({acvmsg})...")
             os.chdir(os.path.dirname(os.path.abspath(__file__)))
             with open("example.config", "r") as f:

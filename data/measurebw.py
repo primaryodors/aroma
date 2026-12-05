@@ -40,8 +40,6 @@ for protid in data.protutils.prots:
         f"pdbs/{fam}/{protid}.active.pdb",
         f"{resno1}", f"{resno2}"],
         capture_output=True, text=True).stdout.strip())
-    if "best_agonist" in data.protutils.prots[protid]:
-        oid = data.protutils.prots[protid]["best_agonist"]
-        best = data.odorutils.odors[oid]["full_name"]
-    else: best = ""
+    oid = data.odorutils.top_agonist(protid, data.protutils.prots[protid].get("best_agonist"))
+    best = data.odorutils.odors[oid]["full_name"] if oid else ""
     print(f"{protid}: {resno1} {resno2} {distance} {best}")
