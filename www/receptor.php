@@ -1014,6 +1014,7 @@ else
 </div>
 
 <div id="Refs" class="tabcontent">
+<h1>References</h1>
 <div class="box">
 <div class="row content scrollh">
 <?php
