@@ -15,7 +15,7 @@
   },
   "disclaimer": "This collection of empirical data is AI slop. It has not yet been curated by a hominid.",
   "method": {
-    "scope": "Human receptors with no reported sequence variant or an explicitly wild-type construct. Named sequence variants, engineered constructs, ambiguous legacy annotations from the Emter paper and related patent, and co-ligand-only agonist measurements are excluded from the wild-type classification. Reported wild-type controls were checked for those two publications. Source receptor labels are retained except for simple spelling variants. Coverage includes extracted source measurements and reviewed figures and tables. Additional image-only assays in the literature may lack structured records. Probable agonist entries use positive tests of engineered human receptors or related wild-type receptors. For the same pair, a demonstrated wild-type agonist response takes precedence. A demonstrated positive response from a documented human sequence variant also supports a probable agonist call. Catalog records with an assay_scope retain reports with unresolved construct or species attribution, receptor variants, or a separately documented native control. These reports are recorded for provenance and leave the wild-type assessment to eligible measurements.",
+    "scope": "Human receptors with no reported sequence variant or an explicitly wild-type construct. Named sequence variants, engineered constructs, ambiguous legacy annotations from the Emter paper and related patent, and co-ligand-only agonist measurements are excluded from the wild-type classification. Reported wild-type controls were checked for those two publications. Source receptor labels are retained except for simple spelling variants. Coverage includes extracted source measurements and reviewed figures and tables. Additional image-only assays in the literature may lack structured records. Probable agonist entries can use positive tests of human receptors modified to support functional expression, or of related wild-type receptors. Responses from site-directed selectivity experiments and engineered models used to probe structural selectivity are construct-specific observations and do not support a wild-type or probable agonist classification. For the same pair, a demonstrated wild-type agonist response takes precedence. A demonstrated positive response from a documented human sequence variant also supports a probable agonist call. Catalog records with an assay_scope retain reports with unresolved construct or species attribution, receptor variants, or a separately documented native control. These reports are recorded for provenance and leave the wild-type assessment to eligible measurements.",
     "ligand_identity": "Equivalent odorants share one entry across verified synonyms, protonation states, tautomers, and cyclic forms with their matching ring-opened structures. Distinct stereoisomers, positional isomers, mixtures and study-specific compound labels have separate identities. The representative structure is stored at the odorant level. Equivalent forms retain alternate InChIKeys, SMILES and catalog identifiers. The strongest supported response determines the pair classification across equivalent forms. An identity correction records the imported identifier and the source used to resolve it. Undefined mixtures are identified by the reported assay material. A source_sample records the study and its sample identifier.",
     "strength": "Agonist grades are relative to compatible wild-type measurements within each study. Potency uses lower concentrations as stronger responses. Efficacy uses reported maxima or baseline-adjusted maxima where the baseline was available. Fixed-dose responses are compared at the same concentration, in the same protocol and readout. Published positive controls and measured backgrounds give context where available. Within a panel, repeated measurements of a pair contribute one representative value, with priority given to direct source measurements. Quantitative strength is evaluated separately from the direction of the response.",
     "evidence": {
@@ -28,14 +28,14 @@
       "antagonism_only": "Antagonism is established and standalone activity is unresolved. Uses ??.",
       "inconclusive": "The available evidence leaves standalone activity unresolved. Uses ??.",
       "related_receptor": "Experimental agonism for the same odorant at a wild-type ortholog or a published close homolog. Orthology uses the MGI one-to-one report or a published receptor comparison. Ordinarily the human pair lacks a conclusive test in the source. The L-menthol entries also include the preliminary human screening evidence and the published comparison with mouse Olfr874.",
-      "engineered_construct": "Probable agonism based on a measured positive response from an engineered human receptor. Engineered responses and any contrary wild-type measurements retain their citations.",
+      "engineered_construct": "Probable agonism based on a measured positive response from a human receptor modified to support functional expression. Engineered responses and any contrary wild-type measurements retain their citations.",
       "catalog_activity": "An activity record in data/odorant.json supports the call. Catalog records with unresolved assay scope retain activity direction for provenance.",
       "study_relative": "Strength assessed against comparable data from the cited study.",
       "strength_anchor": "Strong agonist designated as the grading anchor.",
       "ungraded_mainland_screen": "Mainland et al. (2015) screening hit without a supported agonist grade.",
       "variant_response": "Probable agonism supported by a published positive response or a verified dose-response assay of a non-reference human receptor sequence."
     },
-    "references": "Pair references identify the evidence supporting the selected grade or the unresolved test. Conflicting references report a different standalone activity direction or a non-agonist call. Antagonist references document inhibition of another agonist. Numbers resolve to DOI URLs or original citation URLs. Other response references record observations carried over from duplicate entries with a different grade in the same activity direction or an unresolved standalone response. Related receptor records distinguish functional assay references from receptor relationship references. Human assay references and computational references identify additional evidence when present. Each catalog_records entry identifies its source reference, catalog label, classification and any assay scope. The legacy catalog_type pa describes partial agonism. Each engineered_responses record gives the probable agonist call for the engineered construct, its reference number, and the assay locator. Variant responses identify the measured human construct, the assay and the source citation.",
+    "references": "Pair references identify the evidence supporting the selected grade or the unresolved test. Conflicting references report a different standalone activity direction or a non-agonist call. Antagonist references document inhibition of another agonist. Numbers resolve to DOI URLs or original citation URLs. Other response references record observations carried over from duplicate entries with a different grade in the same activity direction or an unresolved standalone response. Related receptor records distinguish functional assay references from receptor relationship references. Human assay references and computational references identify additional evidence when present. Each catalog_records entry identifies its source reference, catalog label, classification and any assay scope. The legacy catalog_type pa describes partial agonism. Each engineered_responses record gives the observed response for the engineered construct, its reference number, and the assay locator. An assay_scope can identify a selectivity experiment whose outcome applies to the experimental construct. Variant responses identify the measured human construct, the assay and the source citation.",
     "suspect_references": "Eunjin Kang (2020), Response Pattern Analysis of Human Olfactory Receptors to Indole. Flagged for multiple missed agonist responses. Every pair with evidence from this dissertation carries its reference number in suspect_references.",
     "odorant_metadata": {
       "source": "data/odorant.json",
@@ -78,15 +78,15 @@
     "odorants": 1094,
     "receptor_labels": 484,
     "classifications": {
-      "na": 30272,
+      "na": 30283,
       "ia": 318,
       "vwa": 196,
       "wa": 311,
       "ma": 704,
       "sa": 437,
       "vsa": 193,
-      "a": 241,
-      "pa": 370,
+      "a": 242,
+      "pa": 358,
       "??": 1429
     },
     "antagonistic_pairs": 40,
@@ -94,8 +94,8 @@
     "inconclusive_pairs": 1429,
     "source_rows_with_eligible_measurements": 35202,
     "source_rows_with_only_ambiguous_construct_or_mixture_measurements": 271,
-    "references": 167,
-    "citation_urls_without_doi": 24,
+    "references": 169,
+    "citation_urls_without_doi": 25,
     "odorants_with_odorid": 784,
     "odorants_with_smiles": 1076,
     "identity_corrections": 14,
@@ -273,7 +273,9 @@
     "164": "https://doi.org/10.1038/cddiscovery.2016.10",
     "165": "https://doi.org/10.21203/rs.3.rs-2020909/v1",
     "166": "https://doi.org/10.1016/j.sbsr.2025.100943",
-    "167": "https://doi.org/10.1016/j.cell.2025.12.017"
+    "167": "https://doi.org/10.1016/j.cell.2025.12.017",
+    "168": "https://doi.org/10.1126/science.abg3067",
+    "169": "https://www.informatics.jax.org/marker/MGI:97432"
   },
   "odorants": {
     "((r,z)-6,7-dehydromuscone": {
@@ -3374,7 +3376,7 @@
         "OR5T2": {"classification": "na", "references": [48, 68]},
         "OR5T3": {"classification": "na", "references": [48, 68]},
         "OR5V1": {"classification": "na", "references": [48, 68]},
-        "OR6A2": {"classification": "pa", "references": [167], "engineered_responses": [{"classification": "pa", "reference": 167, "construct": "BMOR6A2", "locators": ["Figure 3d and Figure 4l"]}], "conflicting_references": [48, 68], "evidence": "engineered_construct", "human_assay_status": "negative wild-type assay"},
+        "OR6A2": {"classification": "na", "references": [48, 68], "locators": {"48": ["Data Citation 1, unmodified OR6A2 screen"]}, "engineered_responses": [{"classification": "a", "reference": 167, "construct": "BMOR6A2", "locators": ["Figure 3d and Figure 4l"], "assay_scope": "engineered model for structural selectivity"}], "human_assay_status": "negative wild-type assay"},
         "OR6C2": {"classification": "na", "references": [48, 68]},
         "OR6C3": {"classification": "na", "references": [48, 68]},
         "OR6C6": {"classification": "na", "references": [48, 68]},
@@ -20552,7 +20554,7 @@
         "OR51B6": {"classification": "na", "references": [36, 48, 68]},
         "OR51D1": {"classification": "na", "references": [48, 68]},
         "OR51E1": {"classification": "ma", "references": [82, 124], "conflicting_references": [36, 48, 53, 68, 81], "other_response_references": [62, 68], "evidence": "study_relative"},
-        "OR51E2": {"classification": "pa", "references": [43], "engineered_responses": [{"classification": "pa", "reference": 43, "construct": "F155A", "locators": ["Published Extended Data Table 3"]}, {"classification": "pa", "reference": 43, "construct": "L158A", "locators": ["Published Extended Data Table 3"]}], "conflicting_references": [36, 43, 48, 62, 68, 74, 81], "evidence": "engineered_construct", "human_assay_status": "negative wild-type assay"},
+        "OR51E2": {"classification": "na", "references": [43], "locators": {"43": ["Extended Data Table 3, wild-type OR51E2"]}, "engineered_responses": [{"classification": "a", "reference": 43, "construct": "F155A", "locators": ["Published Extended Data Table 3"], "assay_scope": "site-directed selectivity experiment"}, {"classification": "a", "reference": 43, "construct": "L158A", "locators": ["Published Extended Data Table 3"], "assay_scope": "site-directed selectivity experiment"}], "other_response_references": [36, 48, 62, 68, 74, 81], "human_assay_status": "negative wild-type assay"},
         "OR51F1": {"classification": "na", "references": [36, 48, 68]},
         "OR51F2": {"classification": "na", "references": [36, 48, 68]},
         "OR51G1": {"classification": "na", "references": [36, 48, 68]},
@@ -22158,7 +22160,7 @@
         "OR5B17": {"classification": "na", "references": [68, 103]},
         "OR5K1": {"classification": "ia", "references": [118]},
         "OR5P3": {"classification": "ia", "references": [118]},
-        "OR6A2": {"classification": "pa", "references": [68, 129, 133], "evidence": "related_receptor", "human_assay_status": "no eligible test in source", "related_receptors": [{"species": "Mus musculus", "receptor": "Or6a2", "references": [68, 133], "relationship_references": [129], "assay_labels": ["Olfr2"], "mouse_gene": "18317"}]}
+        "OR6A2": {"classification": "pa", "references": [133, 169], "evidence": "related_receptor", "human_assay_status": "no eligible test in source", "related_receptors": [{"species": "Rattus norvegicus", "receptor": "Or6a2", "references": [133], "relationship_references": [169], "assay_labels": ["OR-I7"], "locators": {"133": ["Figure 2A and Table 1, rat OR-I7"]}}]}
       }
     },
     "citronellic acid": {
@@ -23650,7 +23652,7 @@
         "OR5T2": {"classification": "na", "references": [48, 68]},
         "OR5T3": {"classification": "na", "references": [48, 68]},
         "OR5V1": {"classification": "na", "references": [48, 68]},
-        "OR6A2": {"classification": "pa", "references": [167], "engineered_responses": [{"classification": "pa", "reference": 167, "construct": "BMOR6A2", "locators": ["Figure 3d and Figure 4l"]}], "conflicting_references": [48, 68], "evidence": "engineered_construct", "human_assay_status": "negative wild-type assay"},
+        "OR6A2": {"classification": "na", "references": [48, 68], "locators": {"48": ["Data Citation 1, unmodified OR6A2 screen"]}, "engineered_responses": [{"classification": "a", "reference": 167, "construct": "BMOR6A2", "locators": ["Figure 4L"], "assay_scope": "engineered model for structural selectivity"}], "human_assay_status": "negative wild-type assay"},
         "OR6C2": {"classification": "na", "references": [48, 68]},
         "OR6C3": {"classification": "na", "references": [48, 68]},
         "OR6C6": {"classification": "na", "references": [48, 68]},
@@ -29131,7 +29133,7 @@
         "OR5T1": {"classification": "na", "references": [36, 48]},
         "OR5T2": {"classification": "na", "references": [36, 48]},
         "OR5T3": {"classification": "na", "references": [36, 48]},
-        "OR6A2": {"classification": "pa", "references": [167], "engineered_responses": [{"classification": "pa", "reference": 167, "construct": "BMOR6A2", "locators": ["Figure 3d and Figure 4l"]}], "conflicting_references": [36, 48], "evidence": "engineered_construct", "human_assay_status": "negative wild-type assay"},
+        "OR6A2": {"classification": "na", "references": [36, 48], "locators": {"48": ["Published Table 1, clone 1489, secondary screen"]}, "engineered_responses": [{"classification": "a", "reference": 167, "construct": "BMOR6A2", "locators": ["Figure 4L"], "assay_scope": "engineered model for structural selectivity"}], "human_assay_status": "negative wild-type assay"},
         "OR6C2": {"classification": "na", "references": [36, 48]},
         "OR6C3": {"classification": "na", "references": [36, 48]},
         "OR6C65": {"classification": "na", "references": [36, 48]},
@@ -29205,9 +29207,9 @@
         "OR2W3": {"classification": "a", "references": [27, 68], "evidence": "ungraded_agonism", "conflicting_references": [27, 68]},
         "OR51B5": {"classification": "na", "references": [27, 68]},
         "OR51E1": {"classification": "ma", "references": [82], "conflicting_references": [36, 68, 81], "other_response_references": [62, 68], "evidence": "study_relative"},
-        "OR51E2": {"classification": "pa", "references": [43], "engineered_responses": [{"classification": "pa", "reference": 43, "construct": "F155A", "locators": ["Published Extended Data Table 3"]}, {"classification": "pa", "reference": 43, "construct": "L158A", "locators": ["Published Extended Data Table 3"]}], "conflicting_references": [36, 43, 62, 68, 74, 81], "evidence": "engineered_construct", "human_assay_status": "negative wild-type assay"},
+        "OR51E2": {"classification": "na", "references": [43], "locators": {"43": ["Extended Data Table 3, wild-type OR51E2"]}, "engineered_responses": [{"classification": "a", "reference": 43, "construct": "F155A", "locators": ["Published Extended Data Table 3"], "assay_scope": "site-directed selectivity experiment"}, {"classification": "a", "reference": 43, "construct": "L158A", "locators": ["Published Extended Data Table 3"], "assay_scope": "site-directed selectivity experiment"}], "other_response_references": [36, 62, 68, 74, 81], "human_assay_status": "negative wild-type assay"},
         "OR51I2": {"classification": "na", "references": [62, 68]},
-        "OR51L1": {"classification": "pa", "references": [166], "catalog_records": [{"reference": 18, "catalog_label": "oenanthic acid", "classification": "na", "assay_scope": "construct unresolved"}], "engineered_responses": [{"classification": "pa", "reference": 166, "construct": "T161A", "locators": ["Results 3.5"]}], "conflicting_references": [36, 62, 68, 81], "evidence": "engineered_construct", "human_assay_status": "negative wild-type assay"},
+        "OR51L1": {"classification": "na", "references": [36, 62, 68, 81, 166], "locators": {"166": ["Figure 4, wild-type OR51L1 and T161A comparison"]}, "engineered_responses": [{"classification": "a", "reference": 166, "construct": "T161A", "locators": ["Results 3.5"], "assay_scope": "site-directed selectivity experiment"}], "human_assay_status": "negative wild-type assay", "catalog_records": [{"reference": 18, "catalog_label": "oenanthic acid", "classification": "na", "assay_scope": "construct unresolved"}]},
         "OR52A5": {"classification": "na", "references": [62, 68], "catalog_records": [{"reference": 18, "catalog_label": "oenanthic acid", "classification": "a", "assay_scope": "construct unresolved"}]},
         "OR52B2": {"classification": "sa", "references": [62, 68], "catalog_records": [{"reference": 159, "catalog_label": "oenanthic acid", "classification": "ma"}], "other_response_references": [159], "evidence": "study_relative"},
         "OR52D1": {"classification": "sa", "references": [57], "other_response_references": [36, 62, 63, 68], "evidence": "study_relative"},
@@ -37584,7 +37586,7 @@
         "OR5T3": {"classification": "na", "references": [68, 95]},
         "OR5V1": {"classification": "na", "references": [68, 95]},
         "OR5W2": {"classification": "na", "references": [68, 95]},
-        "OR6A2": {"classification": "pa", "references": [167], "engineered_responses": [{"classification": "pa", "reference": 167, "construct": "BMOR6A2 G106L", "locators": ["Figure S8c"]}, {"classification": "pa", "reference": 167, "construct": "BMOR6A2 G106V", "locators": ["Figure S8c"]}], "conflicting_references": [68, 95], "evidence": "engineered_construct", "human_assay_status": "negative wild-type assay"},
+        "OR6A2": {"classification": "na", "references": [68, 95], "locators": {"95": ["Figure 4A and B, unmodified OR6A2"]}, "engineered_responses": [{"classification": "a", "reference": 167, "construct": "BMOR6A2 G106L", "locators": ["Figure S8c"], "assay_scope": "site-directed selectivity experiment"}, {"classification": "a", "reference": 167, "construct": "BMOR6A2 G106V", "locators": ["Figure S8c"], "assay_scope": "site-directed selectivity experiment"}], "human_assay_status": "negative wild-type assay"},
         "OR6B1": {"classification": "na", "references": [68, 95]},
         "OR6B2": {"classification": "na", "references": [68, 95]},
         "OR6B3": {"classification": "na", "references": [68, 95]},
@@ -37938,7 +37940,7 @@
         "OR5K2": {"classification": "na", "references": [36]},
         "OR5M3": {"classification": "na", "references": [28, 68]},
         "OR5P3": {"classification": "ia", "references": [87], "conflicting_references": [36, 68, 81]},
-        "OR6A2": {"classification": "pa", "references": [68, 129, 133, 167], "evidence": "related_receptor", "human_assay_status": "no eligible test in source", "related_receptors": [{"species": "Mus musculus", "receptor": "Or6a2", "references": [68, 133], "relationship_references": [129], "assay_labels": ["Olfr2"], "mouse_gene": "18317"}], "engineered_responses": [{"classification": "pa", "reference": 167, "construct": "BMOR6A2", "locators": ["Figure 3d and Figure 4l"]}]},
+        "OR6A2": {"classification": "pa", "references": [133, 169], "evidence": "related_receptor", "human_assay_status": "no eligible test in source", "related_receptors": [{"species": "Rattus norvegicus", "receptor": "Or6a2", "references": [133], "relationship_references": [169], "assay_labels": ["OR-I7"], "locators": {"133": ["Figure 2A and Table 1, rat OR-I7"]}}], "engineered_responses": [{"classification": "a", "reference": 167, "construct": "BMOR6A2", "locators": ["Figure 3d and Figure 4l"], "assay_scope": "engineered model for structural selectivity"}]},
         "OR6M1": {"classification": "??", "references": [48], "evidence": "inconclusive"},
         "OR7D4": {"classification": "na", "references": [41, 68], "locators": {"41": ["Figure 1C and accompanying Results"]}},
         "OR8D1": {"classification": "na", "references": [28, 68, 87]},
@@ -38014,7 +38016,7 @@
         "OR4F5": {"classification": "na", "references": [36]},
         "OR51A4": {"classification": "na", "references": [36, 68]},
         "OR51E1": {"classification": "ma", "references": [2, 6, 89], "conflicting_references": [62, 68, 87], "other_response_references": [36, 68, 81, 82, 124], "catalog_records": [{"reference": 2, "catalog_label": "pelargonic acid", "classification": "ma"}, {"reference": 82, "catalog_label": "pelargonic acid", "classification": "wa"}, {"reference": 89, "catalog_label": "pelargonic acid", "classification": "ma"}, {"reference": 124, "catalog_label": "pelargonic acid", "classification": "wa"}], "evidence": "study_relative", "engineered_responses": [{"classification": "pa", "reference": 6, "construct": "F266A", "locators": ["Table S2"]}, {"classification": "pa", "reference": 6, "construct": "H264A", "locators": ["Table S2"]}, {"classification": "pa", "reference": 6, "construct": "L203A", "locators": ["Table S2"]}, {"classification": "pa", "reference": 6, "construct": "P256A", "locators": ["Table S2"]}, {"classification": "pa", "reference": 6, "construct": "V255G", "locators": ["Table S2"]}]},
-        "OR51E2": {"classification": "pa", "references": [43], "engineered_responses": [{"classification": "pa", "reference": 43, "construct": "F155A", "locators": ["Published Extended Data Table 3"]}], "conflicting_references": [36, 43, 62, 68, 74, 81], "evidence": "engineered_construct", "human_assay_status": "negative wild-type assay"},
+        "OR51E2": {"classification": "na", "references": [43], "locators": {"43": ["Extended Data Table 3, wild-type OR51E2"]}, "engineered_responses": [{"classification": "a", "reference": 43, "construct": "F155A", "locators": ["Published Extended Data Table 3"], "assay_scope": "site-directed selectivity experiment"}], "other_response_references": [36, 62, 68, 74, 81], "human_assay_status": "negative wild-type assay"},
         "OR51I2": {"classification": "na", "references": [62, 68]},
         "OR51L1": {"classification": "na", "references": [36, 62, 68, 81, 87], "catalog_records": [{"reference": 18, "catalog_label": "pelargonic acid", "classification": "na", "assay_scope": "construct unresolved"}]},
         "OR52A1": {"classification": "na", "references": [36, 68]},
@@ -38261,7 +38263,7 @@
         "OR51B2": {"classification": "pa", "references": [126], "evidence": "engineered_construct", "catalog_records": [{"reference": 126, "catalog_label": "caprylic acid", "classification": "a", "assay_scope": "engineered receptor"}], "engineered_responses": [{"classification": "pa", "reference": 126, "construct": "C120R L134F C209S with a modified C-terminus", "locators": ["Example 22, Table 23"]}], "human_assay_status": "wild-type agonism unresolved"},
         "OR51B5": {"classification": "na", "references": [27, 68]},
         "OR51E1": {"classification": "ma", "references": [82], "conflicting_references": [36, 53, 62, 68, 81], "evidence": "study_relative"},
-        "OR51E2": {"classification": "pa", "references": [43], "engineered_responses": [{"classification": "pa", "reference": 43, "construct": "F155A", "locators": ["Published Extended Data Table 3"]}], "conflicting_references": [36, 43, 62, 68, 74, 81], "evidence": "engineered_construct", "human_assay_status": "negative wild-type assay"},
+        "OR51E2": {"classification": "na", "references": [43], "locators": {"43": ["Extended Data Table 3, wild-type OR51E2"]}, "engineered_responses": [{"classification": "a", "reference": 43, "construct": "F155A", "locators": ["Published Extended Data Table 3"], "assay_scope": "site-directed selectivity experiment"}], "other_response_references": [36, 62, 68, 74, 81], "human_assay_status": "negative wild-type assay"},
         "OR51I2": {"classification": "na", "references": [62, 68]},
         "OR51L1": {"classification": "na", "references": [36, 62, 68, 81], "catalog_records": [{"reference": 18, "catalog_label": "caprylic acid", "classification": "na", "assay_scope": "construct unresolved"}]},
         "OR52A5": {"classification": "pa", "references": [18, 126], "catalog_records": [{"reference": 18, "catalog_label": "caprylic acid", "classification": "a", "assay_scope": "engineered receptor"}, {"reference": 126, "catalog_label": "caprylic acid", "classification": "a", "assay_scope": "engineered receptor"}], "engineered_responses": [{"classification": "pa", "reference": 18, "construct": "modified C-terminus", "locators": ["Data S2; page 18, row 230"]}, {"classification": "pa", "reference": 126, "construct": "modified C-terminus", "locators": ["Example 22, Table 23"]}], "conflicting_references": [62, 68], "evidence": "engineered_construct", "human_assay_status": "negative wild-type assay", "variant_responses": [{"classification": "pa", "reference": 18, "construct": "modified C terminus", "locators": ["Data S2; page 18, row 230"]}]},
@@ -38818,7 +38820,7 @@
         "OR5T2": {"classification": "na", "references": [36, 48, 68]},
         "OR5T3": {"classification": "na", "references": [36, 48, 68]},
         "OR5V1": {"classification": "na", "references": [48, 68]},
-        "OR6A2": {"classification": "pa", "references": [167], "conflicting_references": [48, 68], "evidence": "variant_response", "engineered_responses": [{"classification": "pa", "reference": 167, "construct": "BMOR6A2", "locators": ["Figure 3d and Figure 4l"]}], "human_assay_status": "wild-type agonism unresolved", "other_response_references": [12]},
+        "OR6A2": {"classification": "a", "references": [168], "evidence": "ungraded_agonism", "locators": {"168": ["Figure 2M–Q, LPS-primed human monocyte-derived macrophages with endogenous OR6A2 and a knockdown control"]}, "human_assay_status": "positive receptor-dependent response in human macrophages", "engineered_responses": [{"classification": "a", "reference": 167, "construct": "BMOR6A2", "locators": ["Figure 3d and Figure 4l"], "assay_scope": "engineered model for structural selectivity"}], "conflicting_references": [48, 68], "other_response_references": [12]},
         "OR6C2": {"classification": "na", "references": [36, 48, 68]},
         "OR6C3": {"classification": "na", "references": [36, 48, 68]},
         "OR6C6": {"classification": "na", "references": [48, 68]},
@@ -39649,7 +39651,7 @@
         "OR2M7": {"classification": "na", "references": [36, 68, 81]},
         "OR2W1": {"classification": "na", "references": [19, 36, 64, 68, 81]},
         "OR51E1": {"classification": "sa", "references": [82], "conflicting_references": [36, 53, 68, 81], "other_response_references": [53, 62, 68], "evidence": "study_relative"},
-        "OR51E2": {"classification": "pa", "references": [43], "engineered_responses": [{"classification": "pa", "reference": 43, "construct": "F155A", "locators": ["Published Extended Data Table 3"]}, {"classification": "pa", "reference": 43, "construct": "L158A", "locators": ["Published Extended Data Table 3"]}], "conflicting_references": [36, 43, 62, 68, 74, 81], "evidence": "engineered_construct", "human_assay_status": "negative wild-type assay"},
+        "OR51E2": {"classification": "na", "references": [43], "locators": {"43": ["Extended Data Table 3, wild-type OR51E2"]}, "engineered_responses": [{"classification": "a", "reference": 43, "construct": "F155A", "locators": ["Published Extended Data Table 3"], "assay_scope": "site-directed selectivity experiment"}, {"classification": "a", "reference": 43, "construct": "L158A", "locators": ["Published Extended Data Table 3"], "assay_scope": "site-directed selectivity experiment"}], "other_response_references": [36, 62, 68, 74, 81], "human_assay_status": "negative wild-type assay"},
         "OR51I2": {"classification": "sa", "references": [159], "catalog_records": [{"reference": 159, "catalog_label": "valeric acid", "classification": "sa"}], "other_response_references": [62, 68], "evidence": "study_relative"},
         "OR51L1": {"classification": "wa", "references": [62, 68], "conflicting_references": [36, 68, 81], "evidence": "study_relative", "engineered_responses": [{"classification": "pa", "reference": 166, "construct": "T161A", "locators": ["Results 3.5"]}]},
         "OR52A5": {"classification": "na", "references": [62, 68]},
@@ -42541,7 +42543,7 @@
       "aliases": ["(2E,4E)-octa-2,4-dienal", "(2e,4e)-octa-2,4-dienal"],
       "receptors": {
         "OR2J2": {"classification": "sa", "references": [32], "evidence": "study_relative"},
-        "OR6A2": {"classification": "pa", "references": [68, 129, 133], "evidence": "related_receptor", "human_assay_status": "no eligible test in source", "related_receptors": [{"species": "Mus musculus", "receptor": "Or6a2", "references": [68, 133], "relationship_references": [129], "assay_labels": ["Olfr2"], "mouse_gene": "18317"}]}
+        "OR6A2": {"classification": "pa", "references": [133, 169], "evidence": "related_receptor", "human_assay_status": "no eligible test in source", "related_receptors": [{"species": "Rattus norvegicus", "receptor": "Or6a2", "references": [133], "relationship_references": [169], "assay_labels": ["OR-I7"], "locators": {"133": ["Figure 2A and Table 1, rat OR-I7"]}}]}
       }
     },
     "trans-2-octenal": {
@@ -42551,7 +42553,7 @@
       "aliases": ["(2E)-oct-2-enal", "(2e)-oct-2-enal"],
       "receptors": {
         "OR2J2": {"classification": "sa", "references": [32], "evidence": "study_relative"},
-        "OR6A2": {"classification": "pa", "references": [68, 129, 133], "evidence": "related_receptor", "human_assay_status": "no eligible test in source", "related_receptors": [{"species": "Mus musculus", "receptor": "Or6a2", "references": [68, 133], "relationship_references": [129], "assay_labels": ["Olfr2"], "mouse_gene": "18317"}]}
+        "OR6A2": {"classification": "pa", "references": [133, 169], "evidence": "related_receptor", "human_assay_status": "no eligible test in source", "related_receptors": [{"species": "Rattus norvegicus", "receptor": "Or6a2", "references": [133], "relationship_references": [169], "assay_labels": ["OR-I7"], "locators": {"133": ["Figure 2A and Table 1, rat OR-I7"]}}]}
       }
     },
     "trans-cinnamic acid": {
@@ -42909,7 +42911,7 @@
         "OR5T2": {"classification": "na", "references": [48, 68]},
         "OR5T3": {"classification": "na", "references": [48, 68]},
         "OR5V1": {"classification": "na", "references": [36, 48, 68]},
-        "OR6A2": {"classification": "pa", "references": [167], "engineered_responses": [{"classification": "pa", "reference": 167, "construct": "BMOR6A2", "locators": ["Figure 3d and Figure 4l"]}], "conflicting_references": [48, 68], "evidence": "engineered_construct", "human_assay_status": "negative wild-type assay"},
+        "OR6A2": {"classification": "na", "references": [48, 68], "locators": {"48": ["Data Citation 1, unmodified OR6A2 screen"]}, "engineered_responses": [{"classification": "a", "reference": 167, "construct": "BMOR6A2", "locators": ["Figure 4L"], "assay_scope": "engineered model for structural selectivity"}], "human_assay_status": "negative wild-type assay"},
         "OR6C2": {"classification": "na", "references": [48, 68]},
         "OR6C3": {"classification": "na", "references": [36, 48, 68]},
         "OR6C6": {"classification": "na", "references": [48, 68]},
