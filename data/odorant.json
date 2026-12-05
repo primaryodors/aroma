@@ -573,7 +573,7 @@
         "smiles": "C1SSCSSS1",
         "aroma":
         {
-            "https://doi.org/10.1039/C7NP00016B":
+            "https://doi.org/10.1039/c7np00016b":
             [
                 "shiitake"
             ]
@@ -3292,7 +3292,7 @@
                 "strawberry",
                 "brown_sugar"
             ],
-            "https://pubs.acs.org/doi/abs/10.1021/acs.jafc.1c03314":
+            "https://doi.org/10.1021/acs.jafc.1c03314":
             [
                 "caramellic"
             ]
@@ -6501,7 +6501,7 @@
         "smiles": "CC1=CCOC1=O",
         "aroma":
         {
-            "https://pubs.acs.org/doi/abs/10.1021/acs.jafc.1c03314":
+            "https://doi.org/10.1021/acs.jafc.1c03314":
             [
                 "metallic",
                 "solvent"
@@ -8986,7 +8986,7 @@
         "smiles": "CC1(C(=O)C=CO1)C",
         "aroma":
         {
-            "https://pubs.acs.org/doi/abs/10.1021/acs.jafc.1c03314":
+            "https://doi.org/10.1021/acs.jafc.1c03314":
             [
                 "sweet",
                 "rotten_fruit"
@@ -10667,7 +10667,7 @@
                 "caramellic",
                 "bready"
             ],
-            "https://pubs.acs.org/doi/abs/10.1021/acs.jafc.1c03314":
+            "https://doi.org/10.1021/acs.jafc.1c03314":
             [
                 "caramellic"
             ]
@@ -10712,7 +10712,7 @@
                 "waxy",
                 "civet"
             ],
-            "https://chemistry-europe.onlinelibrary.wiley.com/doi/10.1002/cplu.201300008":
+            "https://doi.org/10.1002/cplu.201300008":
             [
                 "honey"
             ]
@@ -13552,7 +13552,7 @@
         },
         "aroma":
         {
-            "https://pubs.acs.org/doi/abs/10.1021/acs.jafc.1c03314":
+            "https://doi.org/10.1021/acs.jafc.1c03314":
             [
                 "green",
                 "bell_pepper"

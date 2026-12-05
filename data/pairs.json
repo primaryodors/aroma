@@ -103,8 +103,8 @@
     "inconclusive_pairs": 1406,
     "source_rows_with_eligible_measurements": 35202,
     "source_rows_with_only_ambiguous_construct_or_mixture_measurements": 271,
-    "references": 169,
-    "citation_urls_without_doi": 25,
+    "references": 168,
+    "citation_urls_without_doi": 24,
     "odorants_with_odorid": 785,
     "odorants_with_smiles": 1076,
     "identity_corrections": 14,
@@ -258,7 +258,6 @@
     "140": "https://doi.org/10.1002/cbdv.201400083",
     "141": "https://patents.google.com/patent/US20220034866A1/en",
     "142": "http://chemcom.be/wp-content/uploads/2014/12/2015-Functional-characterization-of-human-olfactory-receptors-responding-to-pyrazine-odorants.pdf",
-    "143": "http://chemcom.be/wp-content/uploads/2016/12/2016-%E2%80%9CSensorial-Chemistry%E2%80%9D-functional-characterization-and-structure-activity-relationship-understanding-of-OR5K1-and-OR2AG1-allow-to-design-and-synthetize-new-selective-compounds.pdf",
     "144": "https://doi.org/10.1016/j.phymed.2026.158408",
     "145": "https://doi.org/10.1002/cplu.201300008",
     "146": "https://doi.org/10.1073/pnas.0811089106",
@@ -6794,7 +6793,7 @@
       "odorid": "c6171874e786d41f2bc4bfeae1aac68c",
       "receptors": {
         "OR2AG1": {"classification": "na", "references": [142], "evidence": "catalog_activity", "catalog_records": [{"reference": 142, "catalog_label": "1,2,4-trimethylbenzene", "classification": "na"}]},
-        "OR5K1": {"classification": "na", "references": [142, 143], "evidence": "catalog_activity", "catalog_records": [{"reference": 142, "catalog_label": "1,2,4-trimethylbenzene", "classification": "na"}, {"reference": 143, "catalog_label": "1,2,4-trimethylbenzene", "classification": "na"}]}
+        "OR5K1": {"classification": "na", "references": [66, 142], "evidence": "catalog_activity", "catalog_records": [{"reference": 142, "catalog_label": "1,2,4-trimethylbenzene", "classification": "na"}, {"reference": 66, "catalog_label": "1,2,4-trimethylbenzene", "classification": "na"}]}
       }
     },
     "1,2-dichloroethylene": {
@@ -7976,7 +7975,7 @@
         "OR5H6": {"classification": "na", "references": [68, 69]},
         "OR5I1": {"classification": "na", "references": [68, 69]},
         "OR5J2": {"classification": "na", "references": [68, 69]},
-        "OR5K1": {"classification": "sa", "references": [142, 143], "catalog_records": [{"reference": 72, "catalog_label": "2,3,5-trimethylpyrazine", "classification": "ma"}, {"reference": 142, "catalog_label": "2,3,5-trimethylpyrazine", "classification": "sa"}, {"reference": 143, "catalog_label": "2,3,5-trimethylpyrazine", "classification": "sa"}], "other_response_references": [68, 69, 72, 116], "evidence": "study_relative", "engineered_responses": [{"classification": "pa", "reference": 69, "construct": "F62L", "locators": ["Figure 1A"]}]},
+        "OR5K1": {"classification": "sa", "references": [66, 142], "catalog_records": [{"reference": 72, "catalog_label": "2,3,5-trimethylpyrazine", "classification": "ma"}, {"reference": 142, "catalog_label": "2,3,5-trimethylpyrazine", "classification": "sa"}, {"reference": 66, "catalog_label": "2,3,5-trimethylpyrazine", "classification": "sa"}], "other_response_references": [68, 69, 72, 116], "evidence": "study_relative", "engineered_responses": [{"classification": "pa", "reference": 69, "construct": "F62L", "locators": ["Figure 1A"]}]},
         "OR5K2": {"classification": "na", "references": [68, 69]},
         "OR5K3": {"classification": "na", "references": [68, 69]},
         "OR5K4": {"classification": "na", "references": [68, 69]},
@@ -8077,7 +8076,7 @@
       "odorid": "a1dbc3344e03f1590ae100ce52d77a29",
       "receptors": {
         "OR2AG1": {"classification": "na", "references": [142], "evidence": "catalog_activity", "catalog_records": [{"reference": 142, "catalog_label": "2,3,5-trimethylpyridine", "classification": "na"}]},
-        "OR5K1": {"classification": "wa", "references": [142, 143], "evidence": "study_relative", "catalog_records": [{"reference": 142, "catalog_label": "2,3,5-trimethylpyridine", "classification": "wa"}, {"reference": 143, "catalog_label": "2,3,5-trimethylpyridine", "classification": "wa"}]}
+        "OR5K1": {"classification": "wa", "references": [66, 142], "evidence": "study_relative", "catalog_records": [{"reference": 142, "catalog_label": "2,3,5-trimethylpyridine", "classification": "wa"}, {"reference": 66, "catalog_label": "2,3,5-trimethylpyridine", "classification": "wa"}]}
       }
     },
     "2,3,5-trithiahexane": {
@@ -8112,7 +8111,7 @@
         "OR2J2": {"classification": "wa", "references": [32], "evidence": "study_relative"},
         "OR2M3": {"classification": "na", "references": [65, 68]},
         "OR2W1": {"classification": "na", "references": [19, 64, 68]},
-        "OR5K1": {"classification": "vsa", "references": [68, 69, 72], "catalog_records": [{"reference": 72, "catalog_label": "hazelnut pyrazine", "classification": "vsa"}, {"reference": 142, "catalog_label": "hazelnut pyrazine", "classification": "sa"}, {"reference": 143, "catalog_label": "hazelnut pyrazine", "classification": "sa"}], "other_response_references": [142, 143], "evidence": "study_relative"},
+        "OR5K1": {"classification": "vsa", "references": [68, 69, 72], "catalog_records": [{"reference": 72, "catalog_label": "hazelnut pyrazine", "classification": "vsa"}, {"reference": 142, "catalog_label": "hazelnut pyrazine", "classification": "sa"}, {"reference": 66, "catalog_label": "hazelnut pyrazine", "classification": "sa"}], "other_response_references": [66, 142], "evidence": "study_relative"},
         "OR5K2": {"classification": "na", "references": [68, 69]},
         "OR5K3": {"classification": "na", "references": [68, 69]},
         "OR5K4": {"classification": "na", "references": [68, 69]},
@@ -9965,7 +9964,7 @@
       "smiles": "CCC1=CC=CC=N1",
       "odorid": "d93ab14b11db277c08c64cc03f57844f",
       "receptors": {
-        "OR2AG1": {"classification": "sa", "references": [143], "evidence": "study_relative", "catalog_records": [{"reference": 142, "catalog_label": "2-ethyl pyridine", "classification": "vwa"}, {"reference": 143, "catalog_label": "2-ethyl pyridine", "classification": "sa"}], "other_response_references": [142]},
+        "OR2AG1": {"classification": "sa", "references": [66], "evidence": "study_relative", "catalog_records": [{"reference": 142, "catalog_label": "2-ethyl pyridine", "classification": "vwa"}, {"reference": 66, "catalog_label": "2-ethyl pyridine", "classification": "sa"}], "other_response_references": [142]},
         "OR5K1": {"classification": "ma", "references": [142], "evidence": "study_relative", "catalog_records": [{"reference": 142, "catalog_label": "2-ethyl pyridine", "classification": "ma"}]}
       }
     },
@@ -10017,7 +10016,7 @@
       "receptors": {
         "OR2AG1": {"classification": "na", "references": [66, 68, 142], "catalog_records": [{"reference": 142, "catalog_label": "2-ethyl-3,5-dimethylpyrazine", "classification": "na"}]},
         "OR2J2": {"classification": "wa", "references": [32], "evidence": "study_relative"},
-        "OR5K1": {"classification": "vsa", "references": [62, 68, 142], "catalog_records": [{"reference": 69, "catalog_label": "2-ethyl-3,5-dimethylpyrazine", "classification": "sa"}, {"reference": 72, "catalog_label": "2-ethyl-3,5-dimethylpyrazine", "classification": "a"}, {"reference": 142, "catalog_label": "2-ethyl-3,5-dimethylpyrazine", "classification": "vsa"}, {"reference": 143, "catalog_label": "2-ethyl-3,5-dimethylpyrazine", "classification": "sa"}], "other_response_references": [66, 69, 72, 143], "evidence": "study_relative"}
+        "OR5K1": {"classification": "vsa", "references": [62, 68, 142], "catalog_records": [{"reference": 69, "catalog_label": "2-ethyl-3,5-dimethylpyrazine", "classification": "sa"}, {"reference": 72, "catalog_label": "2-ethyl-3,5-dimethylpyrazine", "classification": "a"}, {"reference": 142, "catalog_label": "2-ethyl-3,5-dimethylpyrazine", "classification": "vsa"}, {"reference": 66, "catalog_label": "2-ethyl-3,5-dimethylpyrazine", "classification": "sa"}], "other_response_references": [66, 69, 72], "evidence": "study_relative"}
       }
     },
     "2-ethyl-3,6-dimethylpyrazine": {
@@ -10035,7 +10034,7 @@
       "odorid": "363c1e0844dcd435f227669ae96f86a0",
       "aliases": ["2-Ethyl-3-methoxypyrazine"],
       "receptors": {
-        "OR2AG1": {"classification": "wa", "references": [142, 143], "evidence": "study_relative", "catalog_records": [{"reference": 142, "catalog_label": "earthy pyrazine", "classification": "wa"}, {"reference": 143, "catalog_label": "earthy pyrazine", "classification": "wa"}]},
+        "OR2AG1": {"classification": "wa", "references": [66, 142], "evidence": "study_relative", "catalog_records": [{"reference": 142, "catalog_label": "earthy pyrazine", "classification": "wa"}, {"reference": 66, "catalog_label": "earthy pyrazine", "classification": "wa"}]},
         "OR5K1": {"classification": "sa", "references": [68, 69, 142], "catalog_records": [{"reference": 72, "catalog_label": "earthy pyrazine", "classification": "ma"}, {"reference": 142, "catalog_label": "earthy pyrazine", "classification": "sa"}], "other_response_references": [72], "evidence": "study_relative"},
         "OR5K2": {"classification": "na", "references": [68, 69]},
         "OR5K3": {"classification": "na", "references": [68, 69]},
@@ -10049,7 +10048,7 @@
       "aliases": ["2-Ethyl-3-methylpyrazine"],
       "receptors": {
         "OR2AG1": {"classification": "na", "references": [142], "evidence": "catalog_activity", "catalog_records": [{"reference": 142, "catalog_label": "filbert pyrazine", "classification": "na"}]},
-        "OR5K1": {"classification": "ma", "references": [142], "catalog_records": [{"reference": 72, "catalog_label": "filbert pyrazine", "classification": "wa"}, {"reference": 142, "catalog_label": "filbert pyrazine", "classification": "ma"}, {"reference": 143, "catalog_label": "filbert pyrazine", "classification": "wa"}], "other_response_references": [68, 69, 72, 143], "evidence": "study_relative"},
+        "OR5K1": {"classification": "ma", "references": [142], "catalog_records": [{"reference": 72, "catalog_label": "filbert pyrazine", "classification": "wa"}, {"reference": 142, "catalog_label": "filbert pyrazine", "classification": "ma"}, {"reference": 66, "catalog_label": "filbert pyrazine", "classification": "wa"}], "other_response_references": [66, 68, 69, 72], "evidence": "study_relative"},
         "OR5K2": {"classification": "na", "references": [68, 69]},
         "OR5K3": {"classification": "na", "references": [68, 69]},
         "OR5K4": {"classification": "na", "references": [68, 69]}
@@ -10381,7 +10380,7 @@
       "receptors": {
         "OR1A1": {"classification": "na", "references": [23, 68]},
         "OR1A2": {"classification": "na", "references": [23, 68]},
-        "OR2AG1": {"classification": "ia", "references": [143], "evidence": "catalog_activity", "catalog_records": [{"reference": 143, "catalog_label": "2-ethyl pyrazine", "classification": "ia"}]}
+        "OR2AG1": {"classification": "ia", "references": [66], "evidence": "catalog_activity", "catalog_records": [{"reference": 66, "catalog_label": "2-ethyl pyrazine", "classification": "ia"}]}
       }
     },
     "2-furfurylthiol": {
@@ -10697,7 +10696,7 @@
         "OR1A1": {"classification": "na", "references": [23, 64, 68]},
         "OR1A2": {"classification": "na", "references": [23, 68]},
         "OR1G1": {"classification": "ma", "references": [57], "conflicting_references": [57, 68], "other_response_references": [36, 63], "evidence": "study_relative"},
-        "OR2AG1": {"classification": "sa", "references": [142], "evidence": "study_relative", "catalog_records": [{"reference": 142, "catalog_label": "galbanum pyrazine", "classification": "sa"}, {"reference": 143, "catalog_label": "galbanum pyrazine", "classification": "ma"}], "other_response_references": [143]},
+        "OR2AG1": {"classification": "sa", "references": [142], "evidence": "study_relative", "catalog_records": [{"reference": 142, "catalog_label": "galbanum pyrazine", "classification": "sa"}, {"reference": 66, "catalog_label": "galbanum pyrazine", "classification": "ma"}], "other_response_references": [66]},
         "OR2M3": {"classification": "na", "references": [65, 68]},
         "OR2W1": {"classification": "a", "references": [36, 63], "evidence": "ungraded_agonism", "conflicting_references": [19, 64, 68]},
         "OR3A4": {"classification": "wa", "references": [13], "evidence": "study_relative"},
@@ -10726,7 +10725,7 @@
       "smiles": "CC1=NC=CN=C1CC(C)C",
       "odorid": "1c31ffea44510dd270f7681b3ec26870",
       "receptors": {
-        "OR2AG1": {"classification": "vwa", "references": [142, 143], "evidence": "study_relative", "catalog_records": [{"reference": 142, "catalog_label": "2-isobutyl-3-methylpyrazine", "classification": "vwa"}, {"reference": 143, "catalog_label": "2-isobutyl-3-methylpyrazine", "classification": "vwa"}]},
+        "OR2AG1": {"classification": "vwa", "references": [66, 142], "evidence": "study_relative", "catalog_records": [{"reference": 142, "catalog_label": "2-isobutyl-3-methylpyrazine", "classification": "vwa"}, {"reference": 66, "catalog_label": "2-isobutyl-3-methylpyrazine", "classification": "vwa"}]},
         "OR4M1": {"classification": "??", "references": [100], "evidence": "inconclusive", "locators": {"100": ["Figure 6A identifies the tested compound as the methoxy derivative"]}},
         "OR5K1": {"classification": "wa", "references": [142], "evidence": "study_relative", "catalog_records": [{"reference": 142, "catalog_label": "2-isobutyl-3-methylpyrazine", "classification": "wa"}]}
       }
@@ -10749,7 +10748,7 @@
         "OR11A1": {"classification": "na", "references": [30, 68]},
         "OR1A1": {"classification": "na", "references": [23, 64, 68]},
         "OR1A2": {"classification": "na", "references": [23, 68]},
-        "OR2AG1": {"classification": "sa", "references": [142], "evidence": "study_relative", "catalog_records": [{"reference": 142, "catalog_label": "bean pyrazine", "classification": "sa"}, {"reference": 143, "catalog_label": "bean pyrazine", "classification": "ma"}], "other_response_references": [143]},
+        "OR2AG1": {"classification": "sa", "references": [142], "evidence": "study_relative", "catalog_records": [{"reference": 142, "catalog_label": "bean pyrazine", "classification": "sa"}, {"reference": 66, "catalog_label": "bean pyrazine", "classification": "ma"}], "other_response_references": [66]},
         "OR2M3": {"classification": "na", "references": [65, 68]},
         "OR2W1": {"classification": "na", "references": [19, 64, 68]},
         "OR3A4": {"classification": "ma", "references": [13], "evidence": "study_relative"},
@@ -10786,7 +10785,7 @@
       "odorid": "5f202994c411735594592732f7988785",
       "receptors": {
         "OR2AG1": {"classification": "na", "references": [142], "evidence": "catalog_activity", "catalog_records": [{"reference": 142, "catalog_label": "2-methoxy-3,5-dimethylpyrazine", "classification": "na"}]},
-        "OR5K1": {"classification": "sa", "references": [142, 143], "evidence": "study_relative", "catalog_records": [{"reference": 142, "catalog_label": "2-methoxy-3,5-dimethylpyrazine", "classification": "sa"}, {"reference": 143, "catalog_label": "2-methoxy-3,5-dimethylpyrazine", "classification": "sa"}]},
+        "OR5K1": {"classification": "sa", "references": [66, 142], "evidence": "study_relative", "catalog_records": [{"reference": 142, "catalog_label": "2-methoxy-3,5-dimethylpyrazine", "classification": "sa"}, {"reference": 66, "catalog_label": "2-methoxy-3,5-dimethylpyrazine", "classification": "sa"}]},
         "OR5V1": {"classification": "na", "references": [18], "catalog_records": [{"reference": 18, "catalog_label": "2-methoxy-3,5-dimethylpyrazine", "classification": "na", "assay_scope": "C-terminal expression modification accepted for pair classification"}], "locators": {"18": ["Data S4B, row 79", "Data S2; page 5"]}, "engineered_responses": [{"classification": "na", "reference": 18, "construct": "modified C-terminus", "locators": ["Data S2; page 5", "Data S4B, row 79"], "assay_scope": "C-terminal expression modification accepted for pair classification"}]}
       }
     },
@@ -12165,7 +12164,7 @@
       "odorid": "57aa6bb2210215f3b9d7ec2131f9b391",
       "receptors": {
         "OR2AG1": {"classification": "na", "references": [142], "evidence": "catalog_activity", "catalog_records": [{"reference": 142, "catalog_label": "2-methylthio-3-methylpyrazine", "classification": "na"}]},
-        "OR5K1": {"classification": "sa", "references": [142], "evidence": "study_relative", "catalog_records": [{"reference": 142, "catalog_label": "2-methylthio-3-methylpyrazine", "classification": "sa"}, {"reference": 143, "catalog_label": "2-methylthio-3-methylpyrazine", "classification": "ma"}], "other_response_references": [143]}
+        "OR5K1": {"classification": "sa", "references": [142], "evidence": "study_relative", "catalog_records": [{"reference": 142, "catalog_label": "2-methylthio-3-methylpyrazine", "classification": "sa"}, {"reference": 66, "catalog_label": "2-methylthio-3-methylpyrazine", "classification": "ma"}], "other_response_references": [66]}
       }
     },
     "2-methylundecanoic acid": {
@@ -17042,7 +17041,7 @@
       "odorid": "86bd1a10bf74d7227a7881822d7c57a2",
       "receptors": {
         "OR2AG1": {"classification": "na", "references": [142], "evidence": "catalog_activity", "catalog_records": [{"reference": 142, "catalog_label": "almond pyrazine", "classification": "na"}]},
-        "OR5K1": {"classification": "sa", "references": [142], "evidence": "study_relative", "catalog_records": [{"reference": 142, "catalog_label": "almond pyrazine", "classification": "sa"}, {"reference": 143, "catalog_label": "almond pyrazine", "classification": "ma"}], "other_response_references": [143]}
+        "OR5K1": {"classification": "sa", "references": [142], "evidence": "study_relative", "catalog_records": [{"reference": 142, "catalog_label": "almond pyrazine", "classification": "sa"}, {"reference": 66, "catalog_label": "almond pyrazine", "classification": "ma"}], "other_response_references": [66]}
       }
     },
     "alpha,alpha-dimethyl phenethyl acetate": {
@@ -38178,7 +38177,7 @@
       "smiles": "CCC1=CC=CC=C1C",
       "odorid": "ea8db6e456685f34a4e23772cc833775",
       "receptors": {
-        "OR5K1": {"classification": "na", "references": [143], "evidence": "catalog_activity", "catalog_records": [{"reference": 143, "catalog_label": "o-ethyltoluene", "classification": "na"}]}
+        "OR5K1": {"classification": "na", "references": [66], "evidence": "catalog_activity", "catalog_records": [{"reference": 66, "catalog_label": "o-ethyltoluene", "classification": "na"}]}
       }
     },
     "o-eugenol": {
@@ -38199,7 +38198,7 @@
       "smiles": "COc1ccccc1C(C)C",
       "odorid": "8c002bef0cfba4df75d13ce9a77bab8f",
       "receptors": {
-        "OR2AG1": {"classification": "vwa", "references": [143], "evidence": "study_relative", "catalog_records": [{"reference": 143, "catalog_label": "o-isopropylanisole", "classification": "vwa"}]}
+        "OR2AG1": {"classification": "vwa", "references": [66], "evidence": "study_relative", "catalog_records": [{"reference": 66, "catalog_label": "o-isopropylanisole", "classification": "vwa"}]}
       }
     },
     "octadecanoic acid": {
