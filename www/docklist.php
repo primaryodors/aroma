@@ -498,7 +498,7 @@ foreach ($prots as $protid => $p)
         */
 
         $label = $classification === null ? 'No classification' : pair_classification_label($classification);
-        echo '<td title="'.htmlspecialchars($label).'">'.htmlspecialchars($classification ?? '—')."</td>\n";
+        echo '<td title="'.htmlspecialchars($label).'">'.htmlspecialchars($classification ?? '-')."</td>\n";
 
         if ($benerg_inactive > 0) $benerg_inactive = 0;
         if ($occl_active >= 0.3)
