@@ -514,7 +514,7 @@ foreach ($prots as $protid => $p)
         $prediction = round($prediction, 2);
 
         $color = "";
-        if (@$incplt[$rowid])
+        if (isset($incplt[$k]))
         {
             $prediction = "...";
         }
