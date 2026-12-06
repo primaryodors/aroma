@@ -142,6 +142,8 @@ foreach ($allmodes as $k => $v)
 }
 ?>
 
+<center><img src="dockimg.php"></center>
+
 <table class="liglist">
     <tr><th>Receptor</th>
         <th>Odorant</th>
