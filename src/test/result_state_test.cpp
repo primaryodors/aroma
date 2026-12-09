@@ -1,0 +1,83 @@
+#include <cassert>
+#include <cstdio>
+#include "../classes/scoring.h"
+
+int main()
+{
+    Protein p;
+    FILE* f = fopen("pdbs/OR51/OR51E2.active.pdb", "r");
+    assert(f);
+    p.load_pdb(f);
+    fclose(f);
+    Molecule ligand, water;
+    ligand.from_smiles("CCO", false);
+    water.from_smiles("O", false);
+    Molecule* waters[] = {&water, nullptr};
+    Atom* receptor_atom = p.get_residue(p.get_start_resno())->get_atom(0);
+    Atom* ligand_atom = ligand.get_atom(0);
+    Atom* water_atom = water.get_atom(0);
+    Point receptor_pos = receptor_atom->loc;
+    Point ligand_pos = ligand_atom->loc;
+    Point water_pos = water_atom->loc;
+    DockResult first;
+    assert(!first.has_coordinates());
+    first.capture_coordinates(nullptr, &ligand);
+    assert(!first.has_coordinates());
+    first.capture_coordinates(&p, nullptr);
+    assert(!first.has_coordinates());
+    first.capture_coordinates(&p, &ligand, waters);
+    assert(first.has_coordinates());
+    receptor_atom->move(receptor_pos.add(Point(1,0,0)));
+    ligand_atom->move(ligand_pos.add(Point(2,0,0)));
+    water_atom->move(water_pos.add(Point(3,0,0)));
+    DockResult second;
+    second.capture_coordinates(&p, &ligand, waters);
+    first.disqualified = second.disqualified = true;
+    first.kJmol = 50;
+    second.kJmol = 100;
+    assert(first.is_better_fallback_than(&second));
+    assert(!second.is_better_fallback_than(&first));
+    first.kJmol = 0;
+    assert(first.is_better_fallback_than(&second));
+    second.kJmol = nan("unset");
+    assert(first.is_better_fallback_than(&second));
+    assert(!second.is_better_fallback_than(&first));
+    DockResult empty;
+    assert(!empty.is_better_fallback_than(&first));
+    assert(first.is_better_fallback_than(&empty));
+    assert(second.is_better_fallback_than(nullptr));
+    waters[0] = nullptr;
+    first.restore_coordinates();
+    assert(first.water_molecules().size() == 1);
+    assert(receptor_atom->loc.get_3d_distance(receptor_pos) < 0.001);
+    assert(ligand_atom->loc.get_3d_distance(ligand_pos) < 0.001);
+    assert(water_atom->loc.get_3d_distance(water_pos) < 0.001);
+    second.restore_coordinates();
+    assert(receptor_atom->loc.get_3d_distance(receptor_pos.add(Point(1,0,0))) < 0.001);
+    assert(ligand_atom->loc.get_3d_distance(ligand_pos.add(Point(2,0,0))) < 0.001);
+    assert(water_atom->loc.get_3d_distance(water_pos.add(Point(3,0,0))) < 0.001);
+    Protein coordinated;
+    f=fopen("testdata/metal-site-OR2T11.pdb","r");assert(f);
+    coordinated.load_pdb(f);fclose(f);
+    MCoord site;site.Z=29;site.charge=1;site.ncoordres=3;
+    site.coordres[0].resno=199;site.coordres[1].resno=200;site.coordres[2].resno=203;
+    coordinated.coordinate_metal(&site,1);
+    f=tmpfile();assert(f);coordinated.save_pdb(f);coordinated.end_pdb(f);rewind(f);
+    Protein loaded;
+    loaded.load_pdb(f);fclose(f);
+    assert(loaded.get_metals_count()==1 && loaded._mcoords[0].mtl==nullptr);
+    Atom* ion=loaded.get_metal(0);
+    Point original_ion=ion->loc;
+    DockResult ion_state;
+    ion_state.capture_coordinates(&loaded,&ligand);
+    assert(ion_state.metal_atoms().size()==1);
+    ion->move(original_ion.add(Point(2,3,4)));
+    DockResult second_ion_state;
+    second_ion_state.capture_coordinates(&loaded,&ligand);
+    ion_state.restore_coordinates();
+    assert(ion->loc.get_3d_distance(original_ion)<.001);
+    second_ion_state.restore_coordinates();
+    assert(second_ion_state.metal_atoms().size()==1);
+    assert(ion->loc.get_3d_distance(original_ion.add(Point(2,3,4)))<.001);
+    puts("Result coordinates passed.");
+}

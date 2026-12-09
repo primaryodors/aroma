@@ -1,0 +1,616 @@
+<?php
+chdir(__DIR__);
+
+$c = file_get_contents("../viewer.htm");
+
+if (@$_REQUEST['view'] == "pred")
+{
+    require("../data/protutils.php");
+    $protid = $_REQUEST["prot"];
+    $fam = family_from_protid($protid);
+    $odor = $_REQUEST["odor"];
+    $mode = $_REQUEST["mode"];      // active or inactive.
+    $n = @$_REQUEST["n"] ?: 1;
+
+    chdir(__DIR__);
+    $path = "../out/$fam/$protid/$protid.$odor.$mode.model$n.pdb";
+    if (!file_exists($path)) $path = "../out/$fam/$protid/$protid.$odor.model$n.pdb";
+    if (!file_exists($path)) die("Something went wrong.");
+    $pdb = file_get_contents($path);
+
+    $dock = "../out/$fam/$protid/$protid.$odor.$mode.dock";
+
+    $ligbs = "	var lligbs = [";
+    $pdblines = explode("\n", $pdb);
+    $atom_lines = [];
+    $hetatm_xyz = [];
+    foreach ($pdblines as $line)
+    {
+        if (substr($line, 0, 7) == "ATOM   ") $atom_lines[] = $line;
+        if (substr($line, 0, 7) == "HETATM ")
+        {
+            $x = floatval(substr($line, 31, 7));
+            $y = floatval(substr($line, 39, 7));
+            $z = floatval(substr($line, 47, 7));
+            $hetatm_xyz[] = [$x, $y, $z];
+        }
+    }
+
+    $ligand_residues = [];
+    foreach ($atom_lines as $line)
+    {
+        $resno = intval(substr($line, 23, 3));
+        if (isset($ligand_residues[$resno])) continue;
+        $x = floatval(substr($line, 31, 7));
+        $y = floatval(substr($line, 39, 7));
+        $z = floatval(substr($line, 47, 7));
+
+        foreach ($hetatm_xyz as $xyz)
+        {
+            $r = sqrt(pow($x-$xyz[0], 2) + pow($y-$xyz[1], 2) + pow($z-$xyz[2], 2));
+            if ($r <= 5.0)
+            {
+                if (count($ligand_residues)) $ligbs .= ", ";
+                $ligbs .= "$resno";
+                $ligand_residues[$resno] = $resno;
+                break;
+            }
+        }
+    }
+    $ligbs .= "];\n";
+
+    $c = str_replace("	var lligbs = get_ligbs_from_orid();\n", $ligbs, $c);
+    $c = str_replace("var literal_pdb = false;\n", "var literal_pdb = `$pdb`;\n", $c);
+    $c = str_replace("var literal_fname = \"\";\n", "var literal_fname = \"$protid.$odor.$mode.model$n.pdb\";\n", $c);
+
+    $d = explode("\n", file_get_contents($dock));
+    $dockdisp = [];
+    $ddidx = 0;
+    $dockdisp[$ddidx] = "";
+    foreach ($d as $lineno => $line)
+    {
+        $line2 = trim($d[$lineno+2]);
+        if ($line2 == "PDBDAT:") break;
+
+        $dockdisp[$ddidx] .= "$line\n";
+    }
+
+    $c .= <<<dockdata
+
+<script>
+$('#dockfloat span')[0].innerText = `{$dockdisp[0]}`;
+</script>
+dockdata;
+
+}
+
+if (@$_REQUEST['view'] == "dock")
+{
+    require("../data/3dtools.php");
+    require("../data/protutils.php");
+    require("../data/odorutils.php");
+    $protid = $_REQUEST["prot"];
+    $fam = family_from_protid($protid);
+    $sub = subfamily_from_protid($protid);
+    $odor = $_REQUEST["odor"];
+    $mode = $_REQUEST["mode"];      // active or inactive.
+    $n = @$_REQUEST["n"] ?: 1;
+
+    // SVG section parameters and variables
+    $wid = 602; $hei = 420; $scale = floatval($wid) / 20;
+    $resradius = 25;
+    $capos = [];
+    $protein_positions = [];
+    $ligapos = [];
+    $diagram_ligand_positions = [];
+    $ligcen = [0,0,0];
+    $ligbonds = [];
+    $farthest1 = $farthest2 = false;
+    $farthestr = 0;
+    $ligrot1 = [0,0,0,0];
+    $ligrot2 = [0,0,0,0];
+    $ligrot3 = [0,0,0,0];
+    $bsrintera = [];
+
+    chdir(__DIR__);
+    $dock = "../out/$fam/$protid/$protid~$odor.$mode.dock";
+    if (!file_exists($dock)) die("Something went wrong.");
+    $txt = file_get_contents($dock);
+    $atom_energy_to_kj = preg_match('~^# Atom-level energy units: kcal/mol[ \t]*\r?$~m', $txt) ? 4.184 : 1;
+
+    // Read the selected pose independently of cavity annotations.
+    $poseno = 0;
+    foreach (explode("\n", $txt) as $ln)
+    {
+        if (substr($ln, 0, 6) == "Pose: ") { $poseno = intval(substr($ln, 6)); continue; }
+        if ($poseno != intval($n)) continue;
+        if (substr($ln, 0, 4) == "ATOM")
+        {
+            $resno = intval(substr($ln, 22, 4));
+            $aname = trim(substr($ln, 12, 4));
+            $point = [floatval(substr($ln,30,8)),floatval(substr($ln,38,8)),floatval(substr($ln,46,8))];
+            $protein_positions[$resno][$aname] = $point;
+            if ($aname == 'CA') $capos[$resno] = $point;
+        }
+        else if (substr($ln, 0, 6) == "HETATM")
+        {
+            $aname = trim(substr($ln, 12, 4));
+            $point = [floatval(substr($ln,30,8)),floatval(substr($ln,38,8)),floatval(substr($ln,46,8))];
+            $ligapos[$aname] = $point;
+            if (trim(substr($ln,17,3)) == 'LIG' || preg_match('/^(Cu|Zn|Fe|Co|Ni|Mn|Mg|Ca|Na|K|Ag|Au|Cd|Hg|Pt|Pd)[0-9]+$/', $aname))
+                $diagram_ligand_positions[$aname] = $point;
+        }
+        else if (preg_match('/^[A-Z][a-z]{2}[0-9]+:[A-Za-z0-9]+~[^:]+:[A-Za-z0-9]+:\s+[0-9.+-]+/', $ln))
+        {
+            list($resno, $unused, $aname, $binding) = explode(':', $ln);
+            list($energy, $intera_type) = array_pad(preg_split('/\s+/', trim($binding)), 2, 'none');
+            $resno = intval(preg_replace('/[^0-9]/', '', $resno));
+            $energy = floatval($energy) * $atom_energy_to_kj;
+            if ($energy < -.5)
+            {
+                $bw = bw_from_resno($protid, $resno);
+                if (!isset($bsrintera[$bw][$aname]) || $energy < $bsrintera[$bw][$aname][0])
+                    $bsrintera[$bw][$aname] = [$energy, $intera_type, explode('~', $unused)[0]];
+            }
+        }
+    }
+
+    $cavfn = "../pdbs/$fam/$protid.$mode.cvty";
+    if (!file_exists($cavfn)) $cavfn = "../cpllocal/$fam/$sub/$protid.$mode.cvty";
+    if (file_exists($cavfn))
+    {
+        $lines = explode("\n", $txt);
+        foreach ($lines as $i => $ln)
+        {
+            if (substr($ln, 0, 10) != "REMARK 800") continue;
+            $next = @$lines[$i+1];
+            if (substr($next, 0, 10) != "REMARK 800")
+            {
+                $ln .= "\nREMARK 821";
+                $cavs = explode("\n", file_get_contents($cavfn));
+                foreach ($cavs as $cav)
+                {
+                    if (!trim($cav)) continue;
+                    $ln .= "\nREMARK 821 $cav";
+                }
+                $ln .= "\nREMARK 821";
+                $lines[$i] = $ln;
+                break;
+            }
+        }
+
+        $txt = implode("\n", $lines);
+    }
+
+    if ($nla = count($ligapos))
+    {
+        foreach ($ligapos as $aname => $xyz)
+        {
+            $ligcen[0] += $xyz[0];
+            $ligcen[1] += $xyz[1];
+            $ligcen[2] += $xyz[2];
+
+            if (substr($aname, 0, 1) == "H") continue;
+            foreach ($ligapos as $bname => $abc)
+            {
+                if ($bname == $aname) continue;
+                if (substr($bname, 0, 1) == "H") continue;
+                $r = sqrt( pow($xyz[0] - $abc[0], 2)
+                         + pow($xyz[1] - $abc[1], 2)
+                         + pow($xyz[2] - $abc[2], 2)
+                         );
+                if ($r < 2.2)
+                    $ligbonds[$aname][$bname] = true;
+                if ($r > $farthestr)
+                {
+                    $farthest1 = $aname;
+                    $farthest2 = $bname;
+                    $farthestr = $r;
+                }
+            }
+        }
+
+        foreach ($ligcen as $k => $v) $ligcen[$k] /= $nla;
+    }
+
+    if ($farthestr) $ligrot1 = align_points_3d($ligapos[$farthest2], [10000,$ligcen[1],$ligcen[2]], $ligcen);
+
+    $ligaxy = [];
+    $fiftyseventh = pi()/180;
+    $bestspread = 0.0;
+    $besttheta = 0.0;
+    for ($theta=0.0; $theta<pi()*2; $theta+=5.0*$fiftyseventh)
+    {
+        $ligrot2 = [ 10000.0, 0.0, 0.0, $theta ];
+        foreach ($ligapos as $aname => $xyz)
+        {
+            // 3D rotation
+            $xyz = rotate3D($xyz, $ligcen, $ligrot1, $ligrot1[3]);
+            $xyz = rotate3D($xyz, $ligcen, $ligrot2, $ligrot2[3]);
+            list($x, $y, $z) = $xyz;
+
+            $cx = intval($wid/2 + ($x - $ligcen[0])*$scale);
+            $cy = intval($hei/2 + ($z - $ligcen[2])*$scale);
+            $ligaxy[$aname] = [$cx, $cy];
+        }
+
+        $lspread = 0;
+        foreach ($ligaxy as $aname => $cxy)
+        {
+            foreach ($ligaxy as $bname => $dxy)
+            {
+                if ($bname == $aname) continue;
+                $r = get_2d_distance($cxy, $dxy);
+                $lspread += $r;
+            }
+        }
+
+        if ($lspread > $bestspread)
+        {
+            $bestspread = $lspread;
+            $besttheta = $theta;
+        }
+    }
+
+    $ligrot2 = [ 10000.0, 0.0, 0.0, $besttheta ];
+    foreach ($ligapos as $aname => $xyz)
+    {
+        // 3D rotation
+        $xyz = rotate3D($xyz, $ligcen, $ligrot1, $ligrot1[3]);
+        $xyz = rotate3D($xyz, $ligcen, $ligrot2, $ligrot2[3]);
+        list($x, $y, $z) = $xyz;
+
+        $cx = intval($wid/2 + ($x - $ligcen[0])*$scale);
+        $cy = intval($hei/2 + ($z - $ligcen[2])*$scale);
+        $ligaxy[$aname] = [$cx, $cy];
+    }
+
+    $besttheta = 0.0;
+    $bestspread = 1e9;
+    for ($theta=0.0; $theta<pi()*2; $theta+=5.0*$fiftyseventh)
+    {
+        $ligrot3 = [0, 0, 10000, $theta];
+        $ymin = 1e9;
+        $ymax = -1e9;
+        foreach ($ligaxy as $aname => $cxy)
+        {
+            // 2D rotation trick
+            $cxy[2] = 0;
+            $cxy = rotate3D($cxy, $ligcen, $ligrot3, $ligrot3[3]);
+            list($cx, $cy, $cz) = $cxy;
+
+            if ($cy < $ymin) $ymin = $cy;
+            if ($cy > $ymax) $ymax = $cy;
+        }
+
+        $yspread = $ymax - $ymin;
+        if ($yspread < $bestspread)
+        {
+            $bestspread = $yspread;
+            $besttheta = $theta;
+        }
+    }
+    $ligrot3 = [0, 0, 10000, $besttheta];
+
+    // $c = str_replace("	var lligbs = get_ligbs_from_orid();\n", $ligbs, $c);
+    $c = str_replace("var literal_pdb = false;\n", "var literal_pdb = `$txt`;\n", $c);
+    $c = str_replace("var literal_fname = \"\";\n", "var literal_fname = \"$protid~$odor.$mode.dock\";\n", $c);
+    $c = preg_replace("/<title>[A-Za-z0-9 -]+</", "<title>$protid~$odor<", $c);
+
+    $diagram_projected = [];
+    foreach ($diagram_ligand_positions as $aname => $xyz)
+    {
+        $xyz = rotate3D($xyz, $ligcen, $ligrot1, $ligrot1[3]);
+        list($x,$y,$z) = rotate3D($xyz, $ligcen, $ligrot2, $ligrot2[3]);
+        $cx = intval($wid/2 + ($x-$ligcen[0])*$scale);
+        $cy = intval($hei/2 + ($z-$ligcen[2])*$scale);
+        $diagram_projected[$aname] = rotate3D([$cx,$cy,0],[$wid/2,$hei/2,0],$ligrot3,$ligrot3[3]);
+    }
+
+    $c .= <<<dockdata
+
+<script>
+
+$('#dockfloat span')[0].innerText = `{$dockdisp[0]}`;
+</script>
+dockdata;
+
+    echo "<link rel=\"stylesheet\" href=\"assets/style.css\">\n";
+    echo "<div style=\"display: flex;\">";
+    echo "<div class=\"dock-contact-panel\" style=\"display: block; width: 50%; height: 100vh; padding-left: 15px; overflow: auto;\">";
+
+    ?>
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+<script src="https://www.lactame.com/lib/openchemlib/5.2.0/openchemlib-minimal.js"></script>
+<script src="js/dock_diagram.js"></script>
+<link rel="stylesheet" href="assets/dock_diagram.css">
+
+<?php
+    if (isset($gprots["hGNA$mode"])) echo "<h1>$protid:GNA$mode ~ $odor</h1>";
+    else echo "<h1>$protid ~ $odor</h1>";
+    $bsr4sim = array_values(similar_receptors($protid))[0][0];
+    // print_r($bsr4sim);
+
+    $dockfname = "../out/$fam/$protid/$protid~$odor.$mode.dock";
+    $lbsr = [];
+    $lbstr = [];
+    $mcres = [];
+    $d = file_get_contents($dockfname);
+    $lines = explode("\n", $d);
+    $contact_pose = 0;
+    foreach ($lines as $ln) 
+    {
+        if (substr($ln,0,6) == 'Pose: ') { $contact_pose = intval(substr($ln,6)); continue; }
+        if ($contact_pose != intval($n)) continue;
+        if (trim($ln) == "# PDB Data") break;
+        if (substr($ln, 0, 20) == "Metal coordination: ")
+        {
+            $pieces = explode(' ', $ln);
+            for ($i=3; $i<count($pieces); $i++)
+            {
+                $resno = preg_replace("/[^0-9]/", "", $pieces[$i]);
+                $bw = bw_from_resno($protid, $resno);
+                $mcres[$bw] = true;
+            }
+        }
+        if (false!==strpos($ln, "~(ligand)") || false!==strpos($ln, "$odor:"))
+        {
+            list($lcntct, $strength) = explode(": ", $ln, 2);
+            $strength = floatval($strength) * $atom_energy_to_kj;
+            if ($strength <= -0.1)
+            {
+                $liga = false;
+                $resno = false;
+                list($I, $II) = explode('~', $lcntct);
+                list($res, $resa) = explode(':', $I);
+                list($lig, $liga) = explode(':', $II);
+                if (!$liga) continue;
+                $resno = intval(preg_replace("/[^0-9]/", "", $res));
+                if (!$resno) continue;
+                $bw = bw_from_resno($protid, $resno);
+                if (!isset($lbstr[$bw]) || $strength < $lbstr[$bw])
+                {
+                    $lbsr[$bw] = $liga;
+                    $lbstr[$bw] = $strength;
+                }
+                if (!isset($bsr4sim[$bw])) $bsr4sim[$bw] = $resa;
+            }
+        }
+    }
+    foreach ($mcres as $bw => $v)
+    {
+        if ($v && !isset($lbsr[$bw]))
+        {
+            $lbsr[$bw] = "1";
+            $lbstr[$bw] = 0;
+        }
+    }
+    /* print_r($lbsr);
+    print_r($lbstr);
+    exit(); */
+
+    ksort($bsr4sim);
+    // print_r($bsr4sim);
+
+    $sim = similar_receptors($protid, array_keys($bsr4sim));
+    $lbsrn = [];
+    echo "<p>Toggle:";
+    // print_r($sim);
+    foreach (array_keys($sim[$protid][0]) as $bw)
+    {
+        echo " &nbsp; ";
+        try
+        {
+            $lbsrn[$bw] = resno_from_bw($protid, $bw);
+        }
+        catch (Exception $ex)
+        {
+            continue;
+        }
+        $aa = letter_at_bw($protid, $bw);
+        $bwx = str_replace('.', 'x', $bw);
+        echo "<a href=\"#\" onclick=\"$('.show$bwx').toggle();\">$aa{$lbsrn[$bw]}</a>";
+    }
+    echo "</p>";
+    ?>
+    <table class="simr">
+        <?php
+        $frist = true;
+        $lataa = [];
+        $o = find_odorant($odor);
+        foreach ($sim as $id => list($lb, $sim_percent))
+        {
+            if ($fam != family_from_protid($id)) continue;
+            if ($frist)
+            {
+                echo "<tr>\n";
+                echo "<th>&nbsp;</th>";
+                echo "<th>&nbsp;</th>";
+                echo "<th>&nbsp;</th>";
+                foreach (array_keys($lb) as $bw)
+                {
+                    $display = isset($lbsr[$bw]) ? "" : "display: none;";
+                    $resno = $lbsrn[$bw];
+                    $bwx = str_replace('.', 'x', $bw);
+                    echo "<th style=\"$display\" class=\"show$bwx\">$resno</th>\n";
+                }
+                echo "</tr>\n";
+                echo "<tr>\n";
+                echo "<th>Prot.</th>";
+                echo "<th>Sim.</th>";
+                echo "<th>Expr.</th>";
+                foreach (array_keys($lb) as $bw)
+                {
+                    $display = isset($lbsr[$bw]) ? "" : "display: none;";
+                    $bwx = str_replace('.', 'x', $bw);
+                    echo "<th style=\"$display\" class=\"show$bwx\">$bw</th>\n";
+                }
+                echo "</tr>\n";
+            }
+            echo "<tr onclicqk=\"$('.skeltr').hide(); $('#skeltr$id').show();\">\n";
+            echo "<td style=\"text-align: left;\">";
+            echo "<b><a href=\"receptor.php?r=$id\">$id</a></b>";
+            echo "</td>";
+            echo "<td style=\"text-align: left;\">";
+            $sim_percent = intval($sim_percent*100);
+            echo "$sim_percent%";
+            echo "</td>";
+            echo "<td style=\"text-align: left;\">";
+            if (isset($prots[$id]['expression'])) echo " {$prots[$id]['expression']}%";
+            echo "</td>";
+            foreach ($lb as $bw => $aa)
+            {
+                $display = isset($lbsr[$bw]) ? "" : "display: none;";
+                $bwx = str_replace('.', 'x', $bw);
+                if ($frist) $lataa[$bw] = $aa;
+                $relstyle = "";
+                if ($lataa[$bw] != $aa)
+                {
+                    $cmp = amino_cmp_size($aa, $lataa[$bw]);
+                    if ($cmp > 0) $relstyle = "bigger";
+                    else if ($cmp < 0) $relstyle = "smaller";
+                    else
+                    {
+                        $cmp = amino_cmp_pi($aa, $lataa[$bw]);
+                        if ($cmp > 0) $relstyle = "ener";
+                        else if ($cmp < 0) $relstyle = "phater";
+                    }
+
+                    $cmp = amino_cmp_hydro($aa, $lataa[$bw]);
+                    if ($cmp > 0) $relstyle = "wetter";
+                    else if ($cmp < 0) $relstyle = "drier";
+
+                    $cmp = amino_cmp_charge($aa, $lataa[$bw]);
+                    if ($cmp > 0) $relstyle = "basic";
+                    else if ($cmp < 0) $relstyle = "acidic";
+                }
+                echo "<td class=\"aacolor$aa show$bwx $relstyle\" style=\"$display\">$aa</td>\n";
+            }
+            echo "</tr>\n";
+            echo "<tr class=\"skeltr\" id=\"skeltr$id\"";
+            if (!$frist) echo " style=\"display: none;\"";
+            echo ">\n";
+            if ($frist)
+            {
+                ?>
+                <td colspan="16">
+                <div class="dock-diagram" id="skel<?php echo $id; ?>"></div>
+                </td>
+                </tr>
+                <script>
+                window.setTimeout(function()
+                {
+                    <?php
+
+                    // RESIDUE RAW X,Y COORDINATES FOR SVG
+                    $rescxy = [];
+                    foreach ($lb as $bw => $aa)
+                    {
+                        // if ($lbstr[$bw] > -0.5) continue;
+                        // echo "$bw {$lbstr[$bw]}\n";
+                        if (!isset($lbsr[$bw])) continue;
+
+                        $resno = resno_from_bw($protid, $bw);
+                        if (@$caloc = $capos[$resno])
+                        {
+                            // 3D rotation
+                            $lxyz = rotate3D($caloc, $ligcen, $ligrot1, $ligrot1[3]);
+                            list($x, $y, $z) = rotate3D($lxyz, $ligcen, $ligrot2, $ligrot2[3]);
+
+                            $cx = intval($wid/2 + ($x - $ligcen[0])*$scale);
+                            $cy = intval($hei/2 + ($z - $ligcen[2])*$scale);
+                            $rescxy[$bw] = rotate3D([$cx, $cy, 0], [$wid/2, $hei/2, 0], $ligrot3, $ligrot3[3]);
+                        }
+                    }
+
+                    $diagram_residues = [];
+                    foreach ($rescxy as $bw => $point)
+                    {
+                        $diagram_residues[$bw] = ['x'=>$point[0], 'y'=>$point[1],
+                            'letter'=>$lb[$bw], 'number'=>resno_from_bw($protid, $bw)];
+                    }
+                    $diagram_interactions = [];
+                    foreach ($bsrintera as $bw => $contacts)
+                        foreach ($contacts as $atom => $contact)
+                        {
+                            if (!isset($diagram_residues[$bw], $diagram_projected[$atom])) continue;
+                            $resno = $diagram_residues[$bw]['number'];
+                            $partner = $protein_positions[$resno][$contact[2]] ?? null;
+                            $distance = $partner ? get_3d_distance($partner, $diagram_ligand_positions[$atom]) : null;
+                            $diagram_interactions[] = ['residue'=>(string)$bw, 'atom'=>$atom,
+                                'type'=>$contact[1], 'energy'=>$contact[0], 'proteinAtom'=>$contact[2], 'distance'=>$distance];
+                            if ($distance !== null && $distance < ($diagram_residues[$bw]['distance'] ?? INF))
+                                $diagram_residues[$bw]['distance'] = $distance;
+                        }
+                    $ligand_heavy = array_filter($diagram_ligand_positions, fn($atom) => !preg_match('/^H\d+$/', $atom), ARRAY_FILTER_USE_KEY);
+                    foreach ($diagram_residues as $bw => $residue)
+                    {
+                        if (isset($residue['distance'])) continue;
+                        $closest = INF;
+                        foreach ($protein_positions[$residue['number']] ?? [] as $atom => $xyz)
+                        {
+                            if (preg_match('/^\d*H/', $atom)) continue;
+                            foreach ($ligand_heavy as $ligand_xyz)
+                                $closest = min($closest, get_3d_distance($xyz, $ligand_xyz));
+                        }
+                        if (is_finite($closest)) $diagram_residues[$bw]['distance'] = $closest;
+                    }
+                    $structure_name = $o['full_name'] ?? $odor;
+                    $pose_pattern = '/^Pose: '.intval($n).'[ \t]*\R(.*?)(?=^Pose:|\z)/ms';
+                    if (preg_match($pose_pattern, $txt, $pose_block)
+                        && preg_match('/^Isomer: (.+)$/m', $pose_block[1], $isomer))
+                        $structure_name = trim($isomer[1]);
+                    $structure_path = __DIR__.'/../sdf/'.basename(str_replace(' ', '_', $structure_name)).'.sdf';
+                    $diagram = ['title'=>"$protid / $odor: ligand interactions", 'width'=>$wid, 'height'=>$hei,
+                        'sdf'=>is_file($structure_path) ? file_get_contents($structure_path) : '',
+                        'smiles'=>explode('|', $o['smiles'] ?? '')[0], 'positions'=>$diagram_ligand_positions,
+                        'projected'=>$diagram_projected, 'residues'=>$diagram_residues, 'interactions'=>$diagram_interactions];
+                    echo 'DockDiagram.render(document.getElementById('.json_encode("skel$id").'),'.
+                        json_encode($diagram, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).');';
+                    ?>
+                }, 250);
+                </script>
+                <?php
+            }
+            if ($frist)
+            {
+                echo "<tr>\n";
+                echo "<th colspan=\"3\">&nbsp;</th>";
+                foreach (array_keys($lb) as $bw)
+                {
+                    $bwx = str_replace('.', 'x', $bw);
+                    $display = isset($lbsr[$bw]) ? "" : "display: none;";
+                    echo "<th style=\"$display\" class=\"show$bwx\">$bw</th>\n";
+                }
+                echo "</tr>\n";
+            }
+            $frist = false;
+        }
+        ?>
+        <tr>
+            <td colspan="16">&nbsp;</td>
+        </tr>
+        <tr>
+            <th>Legend:</th>
+            <td colspan="2" class="bigger">tighter</td>
+            <td colspan="2" class="smaller">roomier</td>
+            <td colspan="2" class="wetter">wetter</td>
+            <td colspan="2" class="drier">drier</td>
+            <td colspan="2" class="acidic">more acid</td>
+            <td colspan="2" class="basic">more base</td>
+            <td colspan="2" class="ener">more pi</td>
+            <td colspan="2" class="phater">less pi</td>
+        </tr>
+    </table>
+    <?php
+
+    echo "</div>";
+    echo "<div id=\"wrapport\" style=\"background-color: #000; display: block; width: 50%; height: 100vh;\">";
+    $c = str_replace("<div id=\"viewport\" style=\"width:1800px;", "<div id=\"viewport\" style=\"width:60%;", $c);
+    echo $c;
+    echo "</div>";
+    echo "</div>";
+    exit;
+}
+
+echo $c;
