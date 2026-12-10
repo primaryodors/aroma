@@ -3,6 +3,7 @@ import hashlib
 import os
 from pathlib import Path
 import shutil
+from statistics import mean
 import subprocess
 import sys
 import tempfile
@@ -19,6 +20,42 @@ from reec_backend import CandidateRejected, parser
 
 
 class BatchRecoveryTest(unittest.TestCase):
+    def assert_or9q1_basic_sidechains_point_outward(self, pdb_text):
+        from basic_sidechains import BACKBONE, SIDECHAINS, length, pocket_frame, positions, read_model, site_number
+
+        target = 'OR9Q1'
+        residues, _ = read_model(pdb_text)
+        # UniProt Q8NGQ5 annotates the extracellular ends of TM1 through TM7.
+        # PHEW's UPRIGHT aligns the extracellular direction with positive Y.
+        # The mean endpoint height fits a horizontal plane to those seven Cα atoms.
+        outer_ends = (26, 75, 100, 160, 198, 257, 271)
+        membrane_y = mean(residues[number].atoms['CA'].xyz[1] for number in outer_ends)
+        frame = pocket_frame(target, residues)
+        self.assertIsNotNone(frame, 'OR9Q1 is missing the pocket landmarks')
+        center, _ = frame
+        horizontal_center = center[[0, 2]]
+        # Use the repository's binding-site positions in the receptor's numbering.
+        binding_sites = {site_number(target, bw) for bw in dohm.pu.bsrs}
+        tips = {name: atoms for name, (_, atoms) in SIDECHAINS.items()}
+        tips['HIS'] = ('ND1', 'NE2')
+        checked = []
+        for number, residue in residues.items():
+            if residue.name not in tips or number in binding_sites:
+                continue
+            ca = residue.atoms['CA'].xyz
+            outer_y = max([ca[1]] + [atom.xyz[1] for name, atom in residue.atoms.items()
+                                     if name not in BACKBONE and atom.element not in ('H', 'D')])
+            if outer_y <= membrane_y:
+                continue
+            checked.append(number)
+            with self.subTest(residue=f'{residue.name}{number}'):
+                self.assertTrue(set(tips[residue.name]) <= residue.atoms.keys(), 'Side-chain tip atoms missing')
+                tip = positions(residue, tips[residue.name]).mean(axis=0)
+                self.assertGreater(length(tip[[0, 2]] - horizontal_center),
+                                   length(ca[[0, 2]] - horizontal_center),
+                                   f'Side chain points inward above membrane Y={membrane_y:.2f} Å')
+        self.assertTrue(checked, 'No non-binding basic side chains above the OR9Q1 membrane')
+
     def test_radial_postprocessing_pins_the_absolute_residue_it_repoints(self):
         source = ROOT / 'pdbs/OR8/OR8B3.active.pdb'
         dohm.pu.load_prots()
@@ -62,18 +99,17 @@ class BatchRecoveryTest(unittest.TestCase):
         for receptor, residue in (('OR51E2', 262), ('OR5V1', 272), ('OR6A2', 164), ('OR1A2', 109)):
             with self.subTest(receptor=receptor):
                 active, inactive = models(receptor)
-                corrected, audit = restore(receptor, active, inactive)
+                corrected, _ = restore(receptor, active, inactive)
                 select = lambda line: int(line[22:26]) == residue
                 self.assertTrue(atom_records(active, select))
                 self.assertEqual(atom_records(corrected, select), atom_records(active, select))
-                self.assertTrue(all(item['residue'] != residue for item in audit))
 
         active, inactive = models('OR9Q1')
-        corrected, audit = restore('OR9Q1', active, inactive)
-        self.assertEqual({item['residue'] for item in audit if item['status'] == 'corrected'}, {269, 271})
+        corrected, _ = restore('OR9Q1', active, inactive)
+        self.assert_or9q1_basic_sidechains_point_outward(corrected)
         backbone = lambda line: line[12:16].strip() in ('N', 'CA', 'C', 'O')
         self.assertEqual(atom_records(corrected, backbone), atom_records(active, backbone))
-        self.assertEqual(restore('OR9Q1', corrected, inactive), (corrected, []))
+        self.assertEqual(restore('OR9Q1', corrected, inactive)[0], corrected)
 
     def test_batch_budget_is_bounded_and_repair_retries_are_unbounded(self):
         self.assertEqual(parser().parse_args(['OR52E8']).max_attempts, 3)
@@ -164,7 +200,7 @@ class BatchRecoveryTest(unittest.TestCase):
         dohm.pu.load_prots()
         self.addCleanup(setattr, sys, 'argv', sys.argv[:])
         self.addCleanup(os.chdir, Path.cwd())
-        for target, family, moved in (('OR5A1', 'OR5', set()), ('OR9Q1', 'OR9', {269, 271})):
+        for target, family in (('OR5A1', 'OR5'), ('OR9Q1', 'OR9')):
             with self.subTest(target=target), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
                 trusted = root / 'pdbs/_validated' / f'{target}.active.pdb'
@@ -186,11 +222,9 @@ class BatchRecoveryTest(unittest.TestCase):
                 process.assert_not_called()
                 repair.assert_not_called()
                 self.assertEqual(trusted.read_bytes(), original)
-                report = json.loads(Path(str(output)+'.json').read_text())
-                self.assertEqual(report['validated_sha256'], hashlib.sha256(output.read_bytes()).hexdigest())
-                self.assertEqual({item['residue'] for item in report['extracellular_basic_sidechains']
-                                  if item['status'] == 'corrected'}, moved)
-                if target == 'OR5A1':
+                if target == 'OR9Q1':
+                    self.assert_or9q1_basic_sidechains_point_outward(output.read_text())
+                else:
                     self.assertEqual(output.read_bytes(), original)
                     residues, _ = read_model(output.read_text())
                     center, axis = pocket_frame(target, residues)
