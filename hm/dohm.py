@@ -29,6 +29,7 @@ from reec_backend import receptor, directory, CandidateRejected, metadata, pdb_t
 from modeling_backend import (options as backend_options, api as backend_api, prepare, construct,
                               custom_alignment, publication_guard, finalize, pir_rows,
                               align_experimental_loops)
+from template_cache import cached_template
 
 import data.protutils as pu
 
@@ -125,9 +126,7 @@ def validated_subfamily_alignment(rcpid, work):
     for name, (description, row) in experimental.items():
         if name not in experimental_ids or any(tag in description.lower() for tag in ('inactive', 'apo ')):
             continue
-        template = work / 'tpl' / f'{name}.pdb'
-        if not template.is_file():
-            raise FileNotFoundError(f'Experimental template is missing: {template}')
+        template = cached_template(work / 'tpl', name)
         template, description = experimental_template(name, template, description, work)
         rows[name] = (description, align_experimental_loops(target_row, row))
         templates.append(f'{name}={template}')
@@ -166,11 +165,12 @@ def experimental_ensemble_alignment(rcpid, work):
         description, row = rows[name]
         if any(tag in description.lower() for tag in ('inactive', 'apo ')):
             continue
-        source = work / 'tpl' / f'{name}.pdb'
-        if not source.is_file():
+        try:
+            source = cached_template(work / 'tpl', name)
+        except OSError as exc:
             if rcpid == 'OR5V1':
-                raise FileNotFoundError(f'Experimental template is missing: {source}')
-            print(f'Skipping unavailable experimental template: {name}', file=sys.stderr)
+                raise
+            print(f'Skipping unavailable experimental template: {name}: {exc}', file=sys.stderr)
             continue
         template, description = experimental_template(name, source, description, work)
         selected[name] = (description, align_experimental_loops(target_row, row))

@@ -7,9 +7,11 @@ coupled structures, and target receptor sequences.
 import os
 import sys
 import re
-import urllib.request
 import subprocess
+from pathlib import Path
 from natsort import natsorted
+
+from template_cache import cached_template
 
 # -----------------------------------------
 # ARCHITECTURAL ENFORCEMENT: PATH RESOLUTION
@@ -33,7 +35,7 @@ def chunk_string(s: str, length: int) -> list:
 def main():
     exp_ali_path = os.path.join(script_dir, "experimental.ali")
     out_ali_path = os.path.join(script_dir, "allgpcr.ali")
-    tpl_dir = os.path.join(script_dir, "tpl")
+    tpl_dir = Path(script_dir) / "tpl"
     coupled_dir = os.path.join(root_dir, "coupled")
     tmp_dir = os.path.join(root_dir, "tmp")
 
@@ -47,10 +49,6 @@ def main():
     with open(exp_ali_path, 'r', encoding='utf-8') as f:
         exp_content = f.read()
 
-    deletions = {
-        "5cxv": ("A", 1000, 1200)
-    }
-
     already = set()
     prevln = ""
     
@@ -63,37 +61,11 @@ def main():
             pieces = ln.split(':')
             if len(pieces) > 1:
                 pseqid = pieces[1].strip()
-                fn = os.path.join(tpl_dir, f"{pseqid}.pdb")
-                
-                if not os.path.exists(fn) and re.match(r"^[0-9A-Za-z]{4}$", pseqid):
-                    rcsbid = pseqid.upper()
-                    url = f"https://files.rcsb.org/download/{rcsbid}.pdb"
-                    print(f"Template missing. Downloading {rcsbid} from RCSB...", file=sys.stderr)
+                if re.fullmatch(r"[0-9A-Za-z]{4}", pseqid):
                     try:
-                        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-                        with urllib.request.urlopen(req, timeout=10) as response:
-                            pdb_data = response.read().decode('utf-8')
-                            
-                        # Apply necessary hardcoded deletions to the PDB
-                        if pseqid in deletions:
-                            delstrand, delsr, deler = deletions[pseqid]
-                            cleaned_lines = []
-                            for line in pdb_data.split('\n'):
-                                if line.startswith("ATOM  "):
-                                    strand = line[21:22]
-                                    resno_str = line[22:26].strip()
-                                    if resno_str.isdigit():
-                                        resno = int(resno_str)
-                                        if strand == delstrand and delsr <= resno <= deler:
-                                            continue
-                                cleaned_lines.append(line)
-                            pdb_data = "\n".join(cleaned_lines)
-                            
-                        with open(fn, 'w') as f_out:
-                            f_out.write(pdb_data)
-                        print(f"Secured {rcsbid}.", file=sys.stderr)
-                    except Exception as e:
-                        print(f"WARNING: Network execution failed for {rcsbid} - {e}", file=sys.stderr)
+                        cached_template(tpl_dir, pseqid)
+                    except OSError as exc:
+                        print(f"WARNING: {exc}", file=sys.stderr)
         prevln = ln
 
     print("Executing Phase 2: Processing coupled structures...", file=sys.stderr)

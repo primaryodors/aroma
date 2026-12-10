@@ -36,13 +36,14 @@ class Residue:
     atoms: dict
 
 
-def read_model(text, chain='A'):
+def read_model(text, chain='A', *, include_hetero=True):
     residues = {}
     other = []
+    record_types = ('ATOM  ', 'HETATM') if include_hetero else ('ATOM  ',)
     for i, line in enumerate(text.splitlines()):
         if line.startswith('ENDMDL'):
             break
-        if not line.startswith(('ATOM  ', 'HETATM')) or line[16] not in (' ', 'A'):
+        if not line.startswith(record_types) or line[16] not in (' ', 'A'):
             continue
         name = line[12:16].strip()
         element = line[76:78].strip() or name.lstrip('0123456789')[0]
@@ -152,7 +153,7 @@ def experimental_donor(identifier):
     description, row = entries[identifier]
     fields = description.split(':')
     first, chain, last = int(fields[2]), fields[3], int(fields[4])
-    residues, _ = read_model(path.read_text(), chain=chain)
+    residues, _ = read_model(path.read_text(), chain=chain, include_hetero=False)
     observed = [residues[n] for n in sorted(residues) if first <= n <= last]
     if ''.join(CODES.get(residue.name, '?') for residue in observed) != row.replace('-', ''):
         return None

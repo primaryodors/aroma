@@ -1,12 +1,14 @@
 """Adapter contract checks; imports and help work without MODELLER."""
 import os
 import shutil
+from io import BytesIO, StringIO
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'hm'))
@@ -17,6 +19,57 @@ class ReecBackend(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         backend.pu.load_prots()
+
+    def test_missing_ensemble_templates_download_pdb_or_convert_mmcif(self):
+        from Bio.PDB import MMCIFIO, PDBParser
+        from dohm import experimental_ensemble_alignment
+
+        pdb = (
+            'ATOM      1  CA  CYS R  17      -3.542  37.442  12.573  1.00 20.00           C  \n'
+            'HETATM    2  C1  LIG R 401     121.540 124.184  79.914  1.00 20.00           C  \n'
+            'HETATM    3  O   HOH R 402      -2.542  37.442  12.573  1.00 20.00           O  \n'
+            'END\n')
+        writer = MMCIFIO()
+        writer.set_structure(PDBParser(QUIET=True).get_structure('9lkb', StringIO(pdb)))
+        cif = StringIO()
+        writer.save(cif)
+        cif_data = cif.getvalue().replace('LIG', 'A1EKK').encode()
+        rows = ('>P1;9lkb\nstructure:9lkb:17:R:17:R::::\nC*\n'
+                '>P1;9wpm\nstructure:9wpm:17:R:17:R::::\nC*\n')
+
+        def fetch(request, *, timeout):
+            accession = request.full_url.rsplit('/', 1)[-1]
+            if accession == '9LKB.pdb':
+                raise HTTPError(request.full_url, 404, 'Unavailable', {}, None)
+            return BytesIO({'9LKB.cif': cif_data, '9WPM.pdb': pdb.encode()}[accession])
+
+        with tempfile.TemporaryDirectory() as temporary:
+            work = Path(temporary)
+            (work / 'experimental.ali').write_text(rows)
+            with patch('template_cache.urlopen', side_effect=fetch) as network:
+                _, _, provenance = experimental_ensemble_alignment('OR5V1', work)
+                self.assertEqual(provenance, '9lkb 9wpm')
+                _, _, provenance = experimental_ensemble_alignment('OR8K5', work)
+                self.assertEqual(provenance, '9wpm')
+                self.assertEqual([entry.args[0].full_url.rsplit('/', 1)[-1]
+                                  for entry in network.call_args_list], ['9LKB.pdb', '9LKB.cif', '9WPM.pdb'])
+            converted = (work / 'tpl' / '9lkb.pdb').read_text()
+            self.assertEqual(converted.splitlines()[0][12:66], pdb.splitlines()[0][12:66])
+            self.assertIn('HOH R 402', converted)
+            self.assertNotIn('A1EKK', converted)
+            self.assertIn('CYS A  17', (work / '9lkb.pdb').read_text())
+            self.assertEqual((work / 'tpl' / '9wpm.pdb').read_text(), pdb)
+
+    def test_failed_download_leaves_cache_clear_for_retry(self):
+        from template_cache import cached_template
+
+        with tempfile.TemporaryDirectory() as temporary:
+            cache = Path(temporary)
+            with patch('template_cache.download', return_value='<html>Error</html>') as download:
+                with self.assertRaisesRegex(OSError, 'no protein CA atoms'):
+                    cached_template(cache, '9wpm')
+                download.assert_called_once_with('9WPM', 'pdb')
+            self.assertEqual(list(cache.iterdir()), [])
 
     def test_or5v1_primary_preparation_keeps_experimental_templates_separate(self):
         from dohm import primary_experimental_alignment
