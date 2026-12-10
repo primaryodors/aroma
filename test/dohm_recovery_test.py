@@ -158,30 +158,48 @@ class BatchRecoveryTest(unittest.TestCase):
             sys.argv = old_argv
             os.chdir(old_cwd)
 
-    def test_ready_validated_source_keeps_its_conformation_without_reprocessing(self):
-        old_argv, old_cwd = sys.argv[:], Path.cwd()
-        try:
-            with tempfile.TemporaryDirectory() as temporary:
+    def test_ready_validated_sources_pass_sidechain_review_before_publication(self):
+        from basic_sidechains import length, pocket_frame, radial_distance, read_model
+
+        dohm.pu.load_prots()
+        self.addCleanup(setattr, sys, 'argv', sys.argv[:])
+        self.addCleanup(os.chdir, Path.cwd())
+        for target, family, moved in (('OR5A1', 'OR5', set()), ('OR9Q1', 'OR9', {269, 271})):
+            with self.subTest(target=target), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
-                (root / 'hm').mkdir()
-                trusted = root / 'pdbs/_validated/OR52E8.active.pdb'
+                trusted = root / 'pdbs/_validated' / f'{target}.active.pdb'
                 trusted.parent.mkdir(parents=True)
-                trusted.write_bytes((ROOT / 'testdata/reec-small.pdb').read_bytes())
-                status = {'valid': True, 'validated_ready': True,
-                          'validated_sha256': hashlib.sha256(trusted.read_bytes()).hexdigest()}
+                inactive = root / 'pdbs' / family / f'{target}.inactive.pdb'
+                inactive.parent.mkdir()
+                shutil.copyfile(ROOT / 'pdbs' / family / inactive.name, inactive)
+                shutil.copyfile(ROOT / 'pdbs' / family / trusted.name, trusted)
+                dohm.pu.ensure_bw_metadata(target, trusted)
+                original = trusted.read_bytes()
+                status = {'valid': True, 'validated_ready': True, 'contacts': [],
+                          'validated_sha256': hashlib.sha256(original).hexdigest()}
                 Path(str(trusted)+'.json').write_text(json.dumps(status))
                 output = root / 'active.pdb'
                 with patch.object(dohm, 'root_dir', str(root)), patch.object(dohm, 'script_dir', str(root / 'hm')), \
                         patch.object(dohm, 'prepare'), patch.object(dohm, 'process_model') as process, \
-                        patch.object(recovery, 'review_source', return_value={'valid': True, 'failures': []}), \
                         patch.object(recovery, 'repair_existing') as repair:
-                    dohm.main(['OR52E8', '--output', str(output)])
+                    dohm.main([target, '--output', str(output)])
                 process.assert_not_called()
                 repair.assert_not_called()
-                self.assertEqual(output.read_bytes(), trusted.read_bytes())
-        finally:
-            sys.argv = old_argv
-            os.chdir(old_cwd)
+                self.assertEqual(trusted.read_bytes(), original)
+                report = json.loads(Path(str(output)+'.json').read_text())
+                self.assertEqual(report['validated_sha256'], hashlib.sha256(output.read_bytes()).hexdigest())
+                self.assertEqual({item['residue'] for item in report['extracellular_basic_sidechains']
+                                  if item['status'] == 'corrected'}, moved)
+                if target == 'OR5A1':
+                    self.assertEqual(output.read_bytes(), original)
+                    residues, _ = read_model(output.read_text())
+                    center, axis = pocket_frame(target, residues)
+                    lysine = residues[275].atoms
+                    arginine = residues[273].atoms
+                    self.assertGreater(min(length(arginine[name].xyz-center) for name in ('NH1', 'NH2')), 12.0)
+                    self.assertGreater(length(lysine['NZ'].xyz-center), 12.0)
+                    self.assertGreaterEqual(radial_distance(lysine['NZ'].xyz-center, axis),
+                                            radial_distance(lysine['CA'].xyz-center, axis))
 
 
 if __name__ == '__main__':

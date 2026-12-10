@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from data import protutils as pu
+from reec_backend import pdb_template_ids
 from reec_review import dihedral
 
 
@@ -18,6 +19,7 @@ SIDECHAINS = {
 BACKBONE = {'N', 'CA', 'C', 'O', 'OXT'}
 RADII = {'C': 1.70, 'N': 1.55, 'O': 1.52, 'S': 1.80}
 MIN_TURN_COSINE = 0.5
+POCKET_CLEARANCE = 8.0
 TEMPLATE_FOLDER = Path(__file__).resolve().parent
 
 
@@ -86,6 +88,21 @@ def length(vector):
 
 def unit(vector):
     return vector / np.maximum(length(vector), 1e-12)[..., None]
+
+
+def radial_distance(offset, axis):
+    depth = offset @ axis
+    return length(offset-depth[..., None]*axis)
+
+
+def pocket_intrusion(ca, tip, frame):
+    center, axis = frame
+    ca, tip = ca-center, tip-center
+    radius = radial_distance(tip, axis)
+    inward = length(ca)-length(tip)
+    radial = radial_distance(ca, axis)-radius
+    near_pocket = length(tip) <= 9 or (0 <= tip @ axis <= 14 and radius <= 9 and radial >= 1.5)
+    return inward, radial, near_pocket
 
 
 def pocket_frame(target, residues):
@@ -165,6 +182,66 @@ def aligned_donor(target, identifier):
                     matched[n] = observed[j]
             j += 1
     return mapped, matched, identity
+
+
+@lru_cache(maxsize=512)
+def open_template_pocket(target, identifiers):
+    """Identify sites whose donors leave the pocket clear of basic side chains."""
+    donor_maps = []
+    for identifier in identifiers:
+        donor = aligned_donor(target, identifier)
+        if donor is None:
+            return ()
+        mapped, _, _ = donor
+        frame = pocket_frame(target, mapped)
+        if frame is None:
+            return ()
+        center, _ = frame
+        _, residues = experimental_donor(identifier)
+        for residue in residues:
+            if residue.name not in SIDECHAINS:
+                continue
+            _, tips = SIDECHAINS[residue.name]
+            if all(tip in residue.atoms for tip in tips):
+                if np.min(length(positions(residue, tips)-center)) < POCKET_CLEARANCE:
+                    return ()
+            elif ('CA' in residue.atoms
+                  and length(residue.atoms['CA'].xyz-center) < POCKET_CLEARANCE+7):
+                return ()
+        donor_maps.append(mapped)
+    return tuple(donor_maps)
+
+
+@lru_cache(maxsize=512)
+def realigned_basic_rotamers(target, identifiers):
+    """Use complete outward rotamers observed in loops restored by local alignment."""
+    if not identifiers:
+        return {}
+    aligned = pu.complete_alignment(target)
+    target_columns = [i for i, amino in enumerate(aligned) if amino != '-']
+    observed = {}
+    for identifier in identifiers:
+        donor = aligned_donor(target, identifier)
+        if donor is None:
+            continue
+        mapped, matched, _ = donor
+        frame = pocket_frame(target, mapped)
+        if frame is None:
+            continue
+        original, _ = experimental_donor(identifier)
+        center, axis = frame
+        for number, residue in matched.items():
+            if number in observed or residue.name not in SIDECHAINS:
+                continue
+            column = target_columns[number-1]
+            if column >= len(original) or original[column] != '-':
+                continue
+            chain, tips = SIDECHAINS[residue.name]
+            if (set(chain+tips+('C',)) <= residue.atoms.keys()
+                    and 0 <= (residue.atoms['CA'].xyz-center) @ axis <= 14
+                    and outward_reference(residue, frame, tips)):
+                observed[number] = (residue, frame)
+    return observed
 
 
 @lru_cache(maxsize=512)
@@ -263,24 +340,25 @@ def mismatched_template_sites(target, text):
     return failed
 
 
-def supported_contact(residues, other, number, nitrogens):
-    for n, residue in residues.items():
-        if n == number or residue.name not in ('ASP', 'GLU'):
-            continue
-        for key in ('OD1', 'OD2', 'OE1', 'OE2'):
-            if key in residue.atoms and np.min(length(nitrogens-residue.atoms[key].xyz)) <= 3.5:
-                return True
+def supported_contact(residues, other, number, nitrogens, *, retain_salt_bridge=True):
+    if retain_salt_bridge:
+        for n, residue in residues.items():
+            if n == number or residue.name not in ('ASP', 'GLU'):
+                continue
+            for key in ('OD1', 'OD2', 'OE1', 'OE2'):
+                if key in residue.atoms and np.min(length(nitrogens-residue.atoms[key].xyz)) <= 3.5:
+                    return True
     return any(np.min(length(nitrogens-atom.xyz)) <= 4 for atom in other)
 
 
 def outward_reference(residue, frame, tips):
     ca = residue.atoms['CA'].xyz
     tip = np.mean(positions(residue, tips), axis=0)
-    center, _ = frame
-    return length(tip-center) >= length(ca-center)+.75
+    inward, radial, _ = pocket_intrusion(ca, tip, frame)
+    return inward <= -.75 and radial <= .5
 
 
-def rotamer(residue, reference, chain, tips, center, axis, neighbors):
+def rotamer(residue, reference, chain, tips, center, axis, neighbors, clearance):
     if not neighbors:
         return None
     torsions = [chain[j:j+4] for j in range(4)]
@@ -289,17 +367,17 @@ def rotamer(residue, reference, chain, tips, center, axis, neighbors):
     # Test the reference torsions first, with canonical rotamers as steric alternatives.
     options = [sorted(set([float(ref), -60., 60., 180.])) for ref in optimal]
     angles = np.array(list(product(*options)))
-    result = check_rotamers(residue, chain, tips, center, axis, neighbors, angles, optimal, initial)
+    result = check_rotamers(residue, chain, tips, center, axis, neighbors, angles, optimal, initial, clearance)
     if result is not None:
         return result
     # Fine sampling around the reference and canonical rotamers opens narrow
     # exits at the mouth of the pocket while keeping the backbone fixed.
     rng = np.random.default_rng(0)
     angles = angles[rng.integers(0, len(angles), size=768)] + rng.uniform(-35, 35, (768, 4))
-    return check_rotamers(residue, chain, tips, center, axis, neighbors, angles, optimal, initial)
+    return check_rotamers(residue, chain, tips, center, axis, neighbors, angles, optimal, initial, clearance)
 
 
-def check_rotamers(residue, chain, tips, center, axis, neighbors, angles, optimal, initial):
+def check_rotamers(residue, chain, tips, center, axis, neighbors, angles, optimal, initial, clearance):
     names = list(residue.atoms)
     index = {name: i for i, name in enumerate(names)}
     xyz = np.broadcast_to(positions(residue, names), (len(angles), len(names), 3)).copy()
@@ -327,10 +405,13 @@ def check_rotamers(residue, chain, tips, center, axis, neighbors, angles, optima
                           +vector*np.sum(vector*relative, axis=-1, keepdims=True)*(1-np.cos(angle)))
 
     ca = residue.atoms['CA'].xyz
-    tip_positions = np.mean(xyz[:, [index[name] for name in tips]], axis=1)
+    tip_atoms = xyz[:, [index[name] for name in tips]]
+    tip_positions = np.mean(tip_atoms, axis=1)
     outward = length(tip_positions-center)-length(ca-center)
     extracellular = (tip_positions-ca) @ axis
-    eligible = (outward >= .75) | ((outward >= 0) & (extracellular >= 2))
+    radial = radial_distance(tip_positions-center, axis)-radial_distance(ca-center, axis)
+    eligible = (radial >= 0) & ((outward >= .75) | ((outward >= 0) & (extracellular >= 2)))
+    eligible &= np.min(length(tip_atoms-center), axis=1) >= clearance
     if not np.any(eligible):
         return None
     heavy = [i for i, name in enumerate(names) if level(name) >= 3 and residue.atoms[name].element not in ('H','D')]
@@ -377,6 +458,9 @@ def restore(target, text, inactive, *, source=None, contacts=()):
     center, axis = frame
     protected = protected_sites(target)
     stems = outward_template_stems(target)
+    identifiers = pdb_template_ids(text)
+    open_donors = open_template_pocket(target, identifiers)
+    observed_rotamers = realigned_basic_rotamers(target, identifiers)
     for contact in contacts:
         if contact.get('hard'):
             protected.update((contact['res1'], contact['res2']))
@@ -385,7 +469,7 @@ def restore(target, text, inactive, *, source=None, contacts=()):
     for number, residue in active.items():
         if residue.name not in SIDECHAINS or number in protected:
             continue
-        ref = reference.get(number)
+        ref, local_frame = observed_rotamers.get(number, (reference.get(number), reference_frame))
         chain, tips = SIDECHAINS[residue.name]
         required = set(chain + tips + ('C',))
         if (not ref or ref.name != residue.name
@@ -394,35 +478,41 @@ def restore(target, text, inactive, *, source=None, contacts=()):
         ca = residue.atoms['CA'].xyz
         nitrogens = positions(residue, tips)
         tip = np.mean(nitrogens, axis=0)
-        radial = lambda v: length(v-np.dot(v, axis)*axis)
-        inward = length(ca-center)-length(tip-center)
+        inward, radial, near_pocket = pocket_intrusion(ca, tip, frame)
+        template_gap = bool(open_donors) and all(number not in donor or donor[number].name not in SIDECHAINS
+                                                for donor in open_donors)
+        occupies_pocket = template_gap and np.min(length(nitrogens-center)) < POCKET_CLEARANCE
         ref_ca = ref.atoms['CA'].xyz
-        ref_center = reference_frame[0]
-        in_scope = (length(tip-center) <= 9 or (number in stems
+        ref_center = local_frame[0]
+        in_scope = (near_pocket or ((number in stems or number in observed_rotamers)
                     and length(ca-center) <= length(ref_ca-ref_center)+2))
-        if (np.dot(ca-center, axis) < 0 or not in_scope or inward < .75
-                or radial(ca-center)-radial(tip-center) < .5 or not outward_reference(ref, reference_frame, tips)):
+        intrusive = in_scope and radial >= .5 and (inward >= .75 or radial >= 1.5)
+        if (np.dot(ca-center, axis) < 0 or not (intrusive or occupies_pocket)
+                or not outward_reference(ref, local_frame, tips)):
             continue
         ref_tip = np.mean(positions(ref, tips), axis=0)
         ref_outward = length(ref_tip-ref_center)-length(ref_ca-ref_center)
         similar_rotamer = (np.dot(local_direction(residue, tip-ca),
                                   local_direction(ref, ref_tip-ref_ca)) > MIN_TURN_COSINE)
-        if similar_rotamer and min(inward, ref_outward) < 2:
+        if not occupies_pocket and similar_rotamer and min(max(inward, radial), ref_outward) < 2:
             continue
         outcome = {'residue': number, 'type': residue.name}
         outcomes.append(outcome)
-        if supported_contact(active, other, number, nitrogens):
+        if occupies_pocket:
+            outcome['minimum_tip_distance'] = POCKET_CLEARANCE
+        if supported_contact(active, other, number, nitrogens, retain_salt_bridge=not occupies_pocket):
             outcome['status'] = 'retained_contact'
             continue
         prior = start.get(number)
-        if (prior and prior.name == residue.name and required <= prior.atoms.keys()
+        if (number not in observed_rotamers and prior and prior.name == residue.name and required <= prior.atoms.keys()
                 and source_frame and outward_reference(prior, source_frame, tips)):
             ref = prior
         neighbors = [a for n, site in active.items() for a in site.atoms.values()
                      if a.element not in ('H', 'D') and n != number
                      and length(a.xyz-ca) < 10]
         neighbors.extend(a for a in other if length(a.xyz-ca) < 10)
-        coordinates = rotamer(residue, ref, chain, tips, center, axis, neighbors)
+        coordinates = rotamer(residue, ref, chain, tips, center, axis, neighbors,
+                              outcome.get('minimum_tip_distance', 0))
         if coordinates is None:
             outcome['status'] = 'unresolved'
             continue
@@ -432,8 +522,10 @@ def restore(target, text, inactive, *, source=None, contacts=()):
             rows[atom.line] = line[:30]+''.join(f'{x:8.3f}' for x in xyz)+line[54:]
             atom.xyz = xyz
         new_tip = np.mean(positions(residue, tips), axis=0)
+        after, radial_after, _ = pocket_intrusion(ca, new_tip, frame)
         outcome.update(status='corrected', before=round(float(inward), 3),
-                       after=round(float(length(ca-center)-length(new_tip-center)), 3))
+                       after=round(float(after), 3), radial_before=round(float(radial), 3),
+                       radial_after=round(float(radial_after), 3))
     return ''.join(rows), outcomes
 
 
@@ -446,14 +538,14 @@ def review_model(target, path, root, *, source=None, contacts=(), guided=(), use
         residues, _ = read_model(corrected)
         frame = pocket_frame(target, residues)
         if frame is not None:
-            center, _ = frame
             stems = outward_template_stems(target)
             for n in guided:
                 residue = residues[n]
                 _, tips = SIDECHAINS[residue.name]
                 tip = np.mean(positions(residue, tips), axis=0)
                 ca = residue.atoms['CA'].xyz
-                if (length(tip-center) <= 9 or n in stems) and length(ca-center)-length(tip-center) >= .75:
+                inward, radial, near_pocket = pocket_intrusion(ca, tip, frame)
+                if (near_pocket or n in stems) and radial >= .5 and (inward >= .75 or radial >= 1.5):
                     outcomes.append({'residue': n, 'type': residue.name, 'status': 'unresolved'})
     if use_experimental:
         outcomes.extend({'residue': n, 'status': 'template_mismatch'}
@@ -474,7 +566,7 @@ def repair_contacts(target, text, inactive, contacts):
         return [], set()
     center, axis = frame
     _, audit = restore(target, text, inactive, contacts=contacts)
-    suspect = {item['residue'] for item in audit if item['status'] in ('corrected', 'unresolved')}
+    suspect = {item['residue']: item for item in audit if item['status'] in ('corrected', 'unresolved')}
     protected = protected_sites(target)
     stems = outward_template_stems(target)
     for item in contacts:
@@ -501,7 +593,8 @@ def repair_contacts(target, text, inactive, contacts):
         source_outward = outward_reference(residue, frame, tips)
         if not source_outward and n not in suspect:
             continue
-        if supported_contact(active, other, n, positions(residue, tips)):
+        if supported_contact(active, other, n, positions(residue, tips),
+                             retain_salt_bridge='minimum_tip_distance' not in suspect.get(n, {})):
             continue
         donor, structure = (residue, active) if source_outward else (ref, comparison)
         end_name = 'NZ' if residue.name == 'LYS' else 'CZ'

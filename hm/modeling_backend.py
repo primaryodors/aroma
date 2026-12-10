@@ -1,6 +1,7 @@
 """Model-engine adapters; workflow orchestration stays in dohm.py and fixfail.py."""
 from dataclasses import dataclass
 from contextlib import contextmanager
+import hashlib
 import importlib
 import json
 import math
@@ -100,8 +101,9 @@ def align_experimental_loops(target, template):
     width = max(len(target), len(template))
     target, template = target.ljust(width, '-'), template.ljust(width, '-')
     shared = [i for i, (a, b) in enumerate(zip(target, template)) if a != '-' and b != '-']
-    if len(shared) < 60 or sum(target[i] == template[i] for i in shared) < .82*len(shared):
+    if len(shared) < 60:
         return template
+    close = sum(target[i] == template[i] for i in shared) >= .82*len(shared)
     result = list(template)
     aligner = PairwiseAligner(match_score=3, mismatch_score=-2, open_gap_score=-4, extend_gap_score=-1)
     for i, (left, right) in enumerate(zip(shared, shared[1:])):
@@ -109,13 +111,20 @@ def align_experimental_loops(target, template):
         template_columns = [j for j in range(left+1, right) if template[j] != '-']
         if not (4 <= len(template_columns) <= len(target_columns) <= 24):
             continue
+        if not close and len(template_columns) != len(target_columns):
+            continue
         flanks = shared[max(0, i-2):i+1] + shared[i+1:i+4]
-        if sum(target[j] == template[j] for j in flanks) < 4:
+        flank_matches = sum(target[j] == template[j] for j in flanks)
+        if flank_matches < (4 if close else 3):
             continue
         a = ''.join(target[j] for j in target_columns)
         b = ''.join(template[j] for j in template_columns)
         aligned = aligner.align(a, b)[0]
-        if '-' in aligned[0] or sum(x == y for x, y in zip(aligned[0], aligned[1])) < .65*len(b):
+        matches = sum(x == y for x, y in zip(aligned[0], aligned[1]))
+        # A consensus donor can be distant overall while matching the loop and its anchors.
+        supported = (matches >= .65*len(b) if close else
+                     matches >= .5*len(b) and matches+flank_matches >= .58*(len(b)+len(flanks)))
+        if '-' in aligned[0] or not supported:
             continue
         for j in template_columns:
             result[j] = '-'
@@ -129,7 +138,7 @@ def custom_alignment(args, receptor, work):
     from Bio.Align import PairwiseAligner, substitution_matrices
     codes = dict(zip('ALA CYS ASP GLU PHE GLY HIS ILE LYS LEU MET ASN PRO GLN ARG SER THR VAL TRP TYR'.split(),
                      'ACDEFGHIKLMNPQRSTVWY'))
-    templates, sequences = [], {}
+    templates, sequences, provenance = [], {}, []
     for item in args.template:
         if '=' in item:
             name, filename = item.split('=', 1)
@@ -141,7 +150,9 @@ def custom_alignment(args, receptor, work):
         target = work / (name+'.pdb')
         if source.resolve() != target.resolve():
             shutil.copyfile(source, target)
-        sequences[name] = ''.join(codes[line[17:20]] for line in target.read_text().splitlines()
+        text = target.read_text()
+        provenance.extend(reec.pdb_template_ids(text) or reec.rcsb_ids([source.stem]))
+        sequences[name] = ''.join(codes[line[17:20]] for line in text.splitlines()
                                  if line.startswith('ATOM  ') and line[12:16].strip() == 'CA'
                                  and line[21] in (' ', args.chain))
         if not sequences[name]:
@@ -150,7 +161,7 @@ def custom_alignment(args, receptor, work):
     if args.alignment:
         rows = pir_rows(args.alignment)
         if receptor in rows and all(name in rows for name in sequences):
-            return args.alignment, templates, ' '.join(args.template)
+            return args.alignment, templates, ' '.join(dict.fromkeys(provenance))
     target_sequence = reec.pu.prots[receptor]['sequence']
     aligner = PairwiseAligner()
     aligner.substitution_matrix = substitution_matrices.load('BLOSUM62')
@@ -175,7 +186,7 @@ def custom_alignment(args, receptor, work):
         text += f'>P1;{name}\nstructure:{name}:FIRST:{args.chain}:LAST:{args.chain}::::\n{row}*\n'
     row = ''.join('-'*widths[i]+amino for i, amino in enumerate(target_sequence))+'-'*widths[-1]
     output.write_text(text+f'>P1;{receptor}\nsequence:{receptor}:1:A::::::\n{row}*\n')
-    return output, templates, ' '.join(args.template)
+    return output, templates, ' '.join(dict.fromkeys(provenance))
 
 
 def protein_alignment(source, knowns, target, destination):
@@ -523,6 +534,7 @@ def finalize(model, destination, candidate=None, *, target=None, active_root=Non
                   else {'engine': 'validated', 'contacts': []})
     else:
         report = {'engine': 'MODELLER', 'contacts': []}
+    report.setdefault('contacts', [])
     if target is not None:
         report['target_sequence_length'] = len(reec.pu.prots[target]['sequence'])
     basic_failures = []
@@ -595,6 +607,8 @@ def finalize(model, destination, candidate=None, *, target=None, active_root=Non
         failure.write_text(json.dumps(report, indent=2)+'\n')
         raise reec.CandidateRejected(f'Postprocessed model failed geometry review: {review["failures"]}', failure)
     report['valid'] = True
+    if report.get('validated_ready'):
+        report['validated_sha256'] = hashlib.sha256(destination.read_bytes()).hexdigest()
     report['serialized_geometry'] = {key: value for key, value in review.items()
                                      if key not in ('model', 'optimizer_report')}
     path.write_text(json.dumps(report, indent=2)+'\n')

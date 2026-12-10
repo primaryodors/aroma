@@ -14,6 +14,8 @@ from reec_reports import report_path
 
 ROOT = Path(__file__).resolve().parents[1]
 HM = ROOT / 'hm'
+TEMPLATE_REMARK = 'REMARK 265 HM_TEMPLATES:'
+REPAIR_REMARK = 'REMARK 265 HM_REPAIR:'
 sys.path.insert(0, str(ROOT))
 from data import protutils as pu
 from data.disulfides import pdb_disulfides
@@ -261,14 +263,32 @@ def validated_alignment(rcp, work, chain='A'):
     return ali, [f'{rcp}_tpl={template}'], 'pdbs/_validated/OR5K1.active.pdb'
 
 
-def metadata(rcp, source=None, provenance=''):
+def rcsb_ids(values):
+    return tuple(dict.fromkeys(value.lower() for value in values
+                               if re.fullmatch(r'[1-9][a-zA-Z0-9]{3}', value)))
+
+
+def pdb_template_ids(text):
+    lines = text.splitlines()
+    identifiers = rcsb_ids(value for line in lines if line.startswith(TEMPLATE_REMARK)
+                           for value in line[len(TEMPLATE_REMARK):].split())
+    return identifiers or rcsb_ids(line[62:66].strip() for line in lines if line.startswith('HEADER'))
+
+
+def template_remarks(values):
+    identifiers = rcsb_ids(values) or ('unknown',)
+    return [f'{TEMPLATE_REMARK} {" ".join(identifiers[i:i+11])}'
+            for i in range(0, len(identifiers), 11)]
+
+
+def metadata(rcp, source=None, *, repair_note='', template_ids=()):
     lines = []
-    if source and Path(source).exists():
-        lines = [s for s in Path(source).read_text().splitlines()
-                 if s.startswith(('REMARK   1 ', 'REMARK 265 HM_TEMPLATES'))]
-    if provenance:
-        lines = [s for s in lines if not s.startswith('REMARK 265 HM_TEMPLATES')]
-        lines.append(f'REMARK 265 HM_TEMPLATES: {provenance}')
+    if source:
+        text = Path(source).read_text()
+        lines = [line for line in text.splitlines() if line.startswith('REMARK   1 ')]
+        lines.extend(template_remarks(pdb_template_ids(text) or template_ids))
+    if repair_note:
+        lines.append(f'{REPAIR_REMARK} {repair_note}')
     for name, region in pu.prots[rcp].get('region', {}).items():
         if name.startswith(('TMR', 'HXR')):
             lines.append(f'REMARK 650 HELIX {name} {region["start"]} {region["end"]}')

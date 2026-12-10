@@ -12,7 +12,7 @@ script_dir = os.path.dirname(os.path.abspath(__file__))
 root_dir = os.path.dirname(script_dir)
 sys.path.insert(0, root_dir)
 from modeling_backend import options as backend_options, api as backend_api, prepare, construct, forwarded_options, publication_guard, finalize
-from reec_backend import receptor, directory, CandidateRejected
+from reec_backend import receptor, directory, CandidateRejected, pdb_template_ids, template_remarks
 from data.preparation import generate_prepared_output
 from modeling_backend import preserve_environment_labels, inward_contact_failures
 import schiff
@@ -302,14 +302,11 @@ def main(argv=None):
         print(f'Repair attempt {tries}/{limit or "unbounded"}; seed {options.seed}; '
               f'iterations {options.iterations}; clash scale {options.clash_scale}', flush=True)
         legal = ""
-        tpls = ""
         with open(origpdb, "r") as f:
             c = f.read()
             for ln in c.split("\n"):
                 if ln[0:11] == "REMARK   1 ":
                     legal += ln + "\n"
-                elif ln[0:23] == "REMARK 265 HM_TEMPLATES":
-                    tpls = ln[24:].strip()
 
         os.chdir(os.path.dirname(os.path.abspath(__file__)))
         os.chdir("..")
@@ -388,6 +385,7 @@ def main(argv=None):
 
         with open(inppdb, 'r') as fin:
             cin = fin.read()
+            provenance = pdb_template_ids(cin)
             if inward_contacts:
                 environment = [line for line in c.splitlines() if line.startswith('HETATM')]
                 cin = '\n'.join(line for line in cin.splitlines() if not line.startswith('HETATM'))
@@ -520,7 +518,8 @@ def main(argv=None):
             supplied = copy(options)
             tplfttl = Path(tplpdb).stem
             supplied.template = [f'{tplfttl}={Path(tplpdb).resolve()}'] + options.template
-            aligned, templates, _ = custom_alignment(supplied, protid, Path(script_dir))
+            aligned, templates, identifiers = custom_alignment(supplied, protid, Path(script_dir))
+            provenance = (*provenance, *identifiers.split())
             tmpalif = str(aligned)
             tplsfttls = tuple(value.split('=', 1)[0] for value in templates)
             os.chdir(script_dir)
@@ -604,13 +603,9 @@ def main(argv=None):
             os.chdir(script_dir)
             tplsfttls = (tplfttl,)
         env.io.atom_files_directory = ['.', './tpl']
+        template_lines = '\n            '.join(template_remarks(provenance))
 
         fix8uy0 = ""
-        # t4hm = data.protutils.templates_for_hm(protid)
-        # tpls += " " + " ".join(t4hm)
-        # tpls = " ".join(list(set(tpls.split(" "))))
-        # print(legal)
-        # print(tpls)
         bridge_456 = ""
         # REEC already restrains this contact in Schiff repairs, and PHEW can repack the bonded lysine.
         if not adducts:
@@ -686,7 +681,7 @@ def main(argv=None):
             {fix8uy0}
 
             {legal}
-            REMARK 265 HM_TEMPLATES: {tpls}
+            {template_lines}
 
             UNCHAIN I
             UNCHAIN O
@@ -743,7 +738,9 @@ def main(argv=None):
                     preserve_environment_labels(Path(script_dir) / model['name'], model_output)
 
                 with directory(script_dir):
-                    finalize(a, model_output, model['name'], target=protid)
+                    finalize(a, model_output, model['name'], target=protid,
+                             active_root=Path(root_dir) if mode == 'active' else None,
+                             use_experimental=not options.template)
                 failures = inward_contact_failures(model_output, inward_checks)
                 if failures:
                     failure_report = run_dir / f'contact-failure-{tries}.json'

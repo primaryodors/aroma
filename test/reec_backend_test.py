@@ -71,6 +71,23 @@ class ReecBackend(unittest.TestCase):
                 rows = pir_rows(alignment)
                 self.assertEqual(rows[receptor][1].replace('-', ''), backend.pu.prots[receptor]['sequence'])
 
+    def test_consor5_alignment_places_or5a1_at_the_experimental_pocket_rim(self):
+        from basic_sidechains import aligned_donor, length, open_template_pocket, pocket_frame, realigned_basic_rotamers
+
+        mapped, matched, identity = aligned_donor('OR5A1', '9wpm')
+        self.assertLess(identity, .82)
+        self.assertEqual([mapped[n].name for n in range(268, 277)],
+                         ['SER', 'TYR', 'SER', 'LEU', 'ASP', 'GLN', 'ASP', 'LYS', 'VAL'])
+        self.assertEqual(matched[275].name, 'LYS')
+        center, _ = pocket_frame('OR5A1', mapped)
+        self.assertGreater(length(mapped[273].atoms['CA'].xyz-center), 14)
+        self.assertTrue(open_template_pocket('OR5A1', ('9wpm',)))
+        self.assertEqual(set(realigned_basic_rotamers('OR5A1', ('9wpm',))), {275})
+        for target, number in (('OR8H2', 270), ('OR8H3', 270), ('OR9G4', 285)):
+            with self.subTest(target=target):
+                mapped, _, _ = aligned_donor(target, '9wpm')
+                self.assertEqual(mapped[number].name, 'GLN')
+
     def test_exit_two_is_recoverable_and_other_exit_codes_are_fatal(self):
         from types import SimpleNamespace
         args = SimpleNamespace(iterations=1, models=1, contacts=[], chain='A', seed=9)
@@ -208,6 +225,18 @@ class ReecBackend(unittest.TestCase):
         lines = backend.metadata('OR51E2')
         self.assertIn('REMARK 800 SITE BW 4.50 148', lines)
         self.assertIn('REMARK 650 HELIX TMR4 137 163', lines)
+
+    def test_geometry_repair_keeps_experimental_template_ids(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / 'source.pdb'
+            source.write_text('REMARK 265 HM_TEMPLATES: pdbs/_validated/OR5K1.active.pdb 9WPM\n'
+                              'REMARK 265 HM_TEMPLATES: 9wpm 8uxy\n')
+            remark = 'REMARK 265 HM_TEMPLATES: 9wpm 8uxy'
+            for _ in range(2):
+                lines = backend.metadata('OR5A1', source, repair_note='geometry-repaired source.pdb')
+                self.assertEqual([line for line in lines if line.startswith(backend.TEMPLATE_REMARK)], [remark])
+                self.assertIn('REMARK 265 HM_REPAIR: geometry-repaired source.pdb', lines)
+                source.write_text('\n'.join(lines)+'\n')
 
     def test_rigid_receptor_frame_centers_bw_anchors(self):
         import math

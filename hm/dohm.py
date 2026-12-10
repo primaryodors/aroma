@@ -25,7 +25,7 @@ sys.path.append(root_dir)
 
 from pathlib import Path
 from reec_reports import report_path
-from reec_backend import receptor, directory, CandidateRejected, metadata
+from reec_backend import receptor, directory, CandidateRejected, metadata, pdb_template_ids, template_remarks
 from modeling_backend import (options as backend_options, api as backend_api, prepare, construct,
                               custom_alignment, publication_guard, finalize, pir_rows,
                               align_experimental_loops)
@@ -95,7 +95,8 @@ def validated_subfamily_alignment(rcpid, work):
         if aligned.replace('-', '') != sequence:
             raise ValueError(f'GPCR alignment does not match the sequence for {name}')
         present = set()
-        for line in source.read_text().splitlines():
+        source_text = source.read_text()
+        for line in source_text.splitlines():
             if not line.startswith('ATOM  ') or line[12:16].strip() != 'CA' or line[21] not in (' ', 'A'):
                 continue
             number = int(line[22:26])
@@ -116,7 +117,7 @@ def validated_subfamily_alignment(rcpid, work):
         shutil.copyfile(source, template)
         rows[template_id] = (f'structureX:{template_id}:FIRST:A:LAST:A::::', row)
         templates.append(f'{template_id}={template}')
-        provenance.append(str(source.relative_to(root_dir)))
+        provenance.extend(pdb_template_ids(source_text))
 
     experimental = pir_rows(work / 'experimental.ali')
     experimental_ids = set(pu.templates_for_hm(rcpid))
@@ -140,7 +141,7 @@ def validated_subfamily_alignment(rcpid, work):
     alignment.write_text(''.join(
         f'>P1;{name}\n{description}\n{row.ljust(width, "-")}*\n'
         for name, (description, row) in rows.items()))
-    return alignment, templates, ' '.join(provenance)
+    return alignment, templates, ' '.join(dict.fromkeys(provenance))
 
 def primary_experimental_alignment(rcpid, work):
     """Deliberate OR5V1 exception: retain 9lkb and use consOR5 for gaps."""
@@ -201,6 +202,7 @@ def process_model(rcpid, fam, famno, famsub, output_pdb, best_pdb, tplsused,
             records = [line for line in model_path.read_text().splitlines()
                        if not line.startswith(('REMARK 650 HELIX ', 'REMARK 800 SITE BW'))]
             reference_path.write_text('\n'.join(metadata(rcpid)+records)+'\n')
+        template_lines = '\n    '.join(template_remarks(tplsused.split()))
         # 8. Post-Processing Script Generation (.phew)
         adjustments = ""
         if famno < 50:
@@ -240,8 +242,7 @@ def process_model(rcpid, fam, famno, famsub, output_pdb, best_pdb, tplsused,
     BWCENTER
 
     STRAND A
-    IF "{tplsused}" = "" REMARK 265 HM_TEMPLATES: none
-    ELSE REMARK 265 HM_TEMPLATES: {tplsused}
+    {template_lines}
 
     HYDRO
 
@@ -269,7 +270,7 @@ def process_model(rcpid, fam, famno, famsub, output_pdb, best_pdb, tplsused,
         # Radial Outward/Inward Field: flex pocket aliphatics out and hydrophilics in
         active_pdb_rel = str(output_pdb)
         template_pins = set()
-        if model is not None and use_experimental:
+        if use_experimental:
             from basic_sidechains import experimental_contacts
             for first, atom1, second, atom2, _, _ in experimental_contacts(rcpid):
                 if atom1 != 'CA':
@@ -471,7 +472,7 @@ def process_model(rcpid, fam, famno, famsub, output_pdb, best_pdb, tplsused,
 
         with directory(script_dir):
             finalize(model, output_pdb, best_pdb, target=rcpid,
-                     active_root=Path(root_dir) if model is not None else None,
+                     active_root=Path(root_dir),
                      use_experimental=use_experimental)
         if metal_review:
             report_path = Path(str(output_pdb)+'.json')
@@ -524,28 +525,31 @@ def _main(options):
         dsres2 = [second for _, second in pairs]
         (Path(root_dir) / 'tmp').mkdir(exist_ok=True)
         review_work = Path(tempfile.mkdtemp(prefix=f'{rcpid}-validated-review-', dir=Path(root_dir) / 'tmp'))
-        review = review_source(trusted_model, rcpid, len(p['sequence']), review_work)
         trusted_status_path = report_path(trusted_model)
         try:
             trusted_status = json.loads(trusted_status_path.read_text()) if trusted_status_path.is_file() else {}
         except ValueError:
             trusted_status = {}
-        if (review['valid'] and trusted_status.get('validated_ready')
-                and trusted_status.get('validated_sha256') == hashlib.sha256(trusted_model.read_bytes()).hexdigest()
-                and not options.coordinate_metals):
-            with publication_guard(output_pdb):
-                copy_pair(trusted_model, output_pdb)
-            print(f'Geometry-validated model copied to {output_pdb}; source conformation preserved.', file=sys.stderr)
-            print('Execution Complete.', file=sys.stderr)
-            return
         try:
+            if (trusted_status.get('validated_ready')
+                    and trusted_status.get('validated_sha256') == hashlib.sha256(trusted_model.read_bytes()).hexdigest()
+                    and not options.coordinate_metals):
+                staged = review_work / 'ready.pdb'
+                shutil.copy2(trusted_model, staged)
+                finalize(None, staged, trusted_model, target=rcpid, active_root=Path(root_dir))
+                with publication_guard(output_pdb):
+                    copy_pair(staged, output_pdb)
+                print(f'Geometry-validated model published to {output_pdb}.', file=sys.stderr)
+                print('Execution Complete.', file=sys.stderr)
+                return
+            review = review_source(trusted_model, rcpid, len(p['sequence']), review_work)
             if not review['valid']:
                 raise CandidateRejected(f'Validated source failed whole-protein geometry review: {review["failures"]}')
             print(f'Processing validated model for {rcpid} through PHEW...', file=sys.stderr)
             with directory(script_dir):
                 phew_path = process_model(
                     rcpid, fam, famno, famsub, output_pdb, trusted_model,
-                    str(trusted_model.relative_to(root_dir)), dsres1, dsres2, dsres1, dsres2,
+                    ' '.join(pdb_template_ids(trusted_model.read_text())), dsres1, dsres2, dsres1, dsres2,
                     coordinate_metals=options.coordinate_metals)
                 if not nodel:
                     Path(phew_path).unlink(missing_ok=True)
@@ -553,6 +557,7 @@ def _main(options):
         except CandidateRejected as exc:
             print(f'{exc}; repairing with REEC before publication.', file=sys.stderr, flush=True)
             repaired, repair_work = repair_existing(rcpid, trusted_model, options, root_dir,
+                                                   contact_report=trusted_status.get('contacts'),
                                                    preserve_basic=True)
             with publication_guard(output_pdb), publication_guard(trusted_model):
                 copy_pair(repaired, trusted_model)
@@ -621,6 +626,9 @@ def _main(options):
         pieces = result_str.split("\n", 1)
         tplsused = pieces[0]
         tplali = pieces[1] if len(pieces) > 1 else ""
+        if tplali:
+            tplali = align_experimental_loops(''.join(tgtali.split()).rstrip('*'),
+                                              ''.join(tplali.split()).rstrip('*')) + '*'
 
         with open(f"{rcpid}.knowns", "w") as f:
             f.write(tplsused)
@@ -633,6 +641,8 @@ def _main(options):
             f.write(f"{p1ln}\n")
             f.write(f"{alnhdr}\n")
             f.write(f"{tgtali}\n\n")
+
+    options.template_ids = tplsused.split()
 
     # 4. Formulate Structural Constraints
     do_tmr_helix_restraints = True
@@ -748,6 +758,7 @@ def _main(options):
         def special_restraints(self, aln):
             rsr = self.restraints
             at = self.atoms
+
             if not options.template and options.backend == 'modeller':
                 from basic_sidechains import experimental_contacts
                 for first, atom1, second, atom2, lower, upper in experimental_contacts(rcpid):

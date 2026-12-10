@@ -150,7 +150,7 @@ def repair_existing(target, source, options, root, *, contact_report=None, orien
         if not inspect(candidate)['valid']:
             continue
         oriented = work / f'attempt-{attempt}.oriented.pdb'
-        publish(candidate, oriented, metadata(target, source, f'geometry-repaired {source.name}'),
+        publish(candidate, oriented, metadata(target, snapshot, repair_note=f'geometry-repaired {source.name}'),
                 orient=target if orient else None)
         hydrated = work / 'repaired.pdb'
         script = work / 'hydrate.phew'
@@ -203,7 +203,8 @@ def fallback_model(target, destination, options, rejection, root):
     from modeling_backend import publication_guard
     root, destination = Path(root), Path(destination)
     family = pu.family_from_protid(target)
-    candidates = [getattr(options, 'last_rejected_model', None), destination,
+    rejected = getattr(options, 'last_rejected_model', None)
+    candidates = [rejected, destination,
                   root / f'pdbs/{family}/{target}.active.pdb',
                   root / f'pdbs/_validated/{target}.active.pdb',
                   root / f'pdbs/{family}/{target}.inactive.pdb']
@@ -237,13 +238,16 @@ def fallback_model(target, destination, options, rejection, root):
             prior_status = {}
         report['valid'] = review['valid'] and prior_status.get('valid', False)
         report['serialized_geometry'] = {k: v for k, v in review.items() if k not in ('model', 'optimizer_report')}
-        from reec_backend import metadata, receptor_frame
+        from reec_backend import metadata, receptor_frame, TEMPLATE_REMARK, REPAIR_REMARK
         try:
             text = receptor_frame(target, text)
             report['receptor_frame'] = True
         except (ValueError, KeyError):
             report['receptor_frame'] = False
-        text = '\n'.join(metadata(target, source, 'batch fallback'))+'\n'+text
+        records = [line for line in text.splitlines() if not line.startswith((TEMPLATE_REMARK, REPAIR_REMARK))]
+        identifiers = getattr(options, 'template_ids', ()) if source == rejected else ()
+        remarks = metadata(target, backup, repair_note='batch fallback', template_ids=identifiers)
+        text = '\n'.join(remarks + records)+'\n'
         with publication_guard(destination):
             destination.write_text('REMARK 250 DOHM FALLBACK: refresh did not pass; inspect sidecar JSON.\n'+text)
             Path(str(destination)+'.json').write_text(json.dumps(report, indent=2)+'\n')
