@@ -19,6 +19,8 @@ def docklist_fixture(directory):
     for folder in (web, data, output):
         folder.mkdir(parents=True)
     shutil.copyfile(ROOT / "www/docklist.php", web / "docklist.php")
+    for name in ("aroma_processes.php", "fixfail_utils.php"):
+        shutil.copyfile(ROOT / "www" / name, web / name)
     (data / "protutils.php").write_text(
         "<?php $prots=['OR51E2'=>[]]; $prod='test'; "
         "function family_from_protid($p){return 'OR51';} "
@@ -32,7 +34,7 @@ def docklist_fixture(directory):
     (web / "dlmenu.php").write_text(
         "<?php function output_dlmenu_style(){} function output_dlmenu_script(){}"
     )
-    (web / "header.php").write_text("")
+    (web / "header.php").write_text("<?php function caller_shares_server_subnet(){return false;}")
     return web, output
 
 
@@ -70,7 +72,7 @@ class DocklistFallbackTest(unittest.TestCase):
     def test_incomplete_report_only_masks_its_own_score(self):
         report = (
             "Header\n" + "Details\n" * 80 + "Pose: 1\nTotal: -10\n"
-            "Ligand pocket occlusion: 0.5\n1 pose(s) found.\n"
+            "Ligand pocket occlusion: 0.12\n1 pose(s) found.\n"
         )
         runner = (
             "error_reporting(E_ERROR); ob_start(); $_SERVER['SERVER_NAME']='test'; "
@@ -89,8 +91,26 @@ class DocklistFallbackTest(unittest.TestCase):
                         result = subprocess.run(["php", "-r", runner], cwd=web,
                                                 capture_output=True, text=True, timeout=15)
                         self.assertEqual(result.returncode, 0, result.stderr)
-                        scores = re.findall(r'<td style="">([^<]*)</td>', result.stdout)
+                        scores = re.findall(r'<td><span style="[^"]*">([^<]*)</span>', result.stdout)
                         self.assertEqual(scores, expected)
+
+    def test_inactive_only_report_has_zero_prediction(self):
+        with tempfile.TemporaryDirectory() as directory:
+            web, output = docklist_fixture(directory)
+            report = (
+                "Header\n" + "Details\n" * 80 + "Pose: 1\nTotal: -10\n"
+                "Ligand pocket occlusion: 0.5\n1 pose(s) found.\n"
+            )
+            (output / "OR51E2~example.inactive.dock").write_text(report)
+            runner = (
+                "error_reporting(E_ERROR); ob_start(); $_SERVER['SERVER_NAME']='test'; "
+                "$_REQUEST=['r'=>'OR51E2']; include 'docklist.php';"
+            )
+            result = subprocess.run(["php", "-r", runner], cwd=web, capture_output=True,
+                                    text=True, timeout=15)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            scores = re.findall(r'<td><span style="[^"]*">([^<]*)</span>', result.stdout)
+            self.assertEqual(scores, ["0"])
 
 
 if __name__ == "__main__":
