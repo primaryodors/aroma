@@ -36,13 +36,13 @@ if len(sys.argv) < 3:
     print("""Usage: python3 run.py RECEPTOR ODORANT [options]
 
 RECEPTOR:
-  Receptor ID, receptor ID regex, all (or '*'), emp, ago,
+  Receptor ID, receptor ID regex, all (or '*'), emp, ago, nonag,
   eN (minimum expression percentage), or comma-separated BW positions.
 
 ODORANT:
   Odorant name/ID, all (or '*'), emp (empirical pairs), ago (known
-  agonists), top (strongest known agonist), perceptual note, or regex
-  matching the odorant name or SMILES.
+  agonists), nonag (non-agonists), top (strongest known agonist),
+  perceptual note, or regex matching the odorant name or SMILES.
   jk          Prepare configurations and cavities without docking.
 
 Options (bare words, without leading dashes):
@@ -55,10 +55,12 @@ Options (bare words, without leading dashes):
   noi         Skip inactive-state docks (uncoupled receptors).
   ns, nosplash  Suppress the docking program's splash screen.
   mt          Allow up to four guarded threads per isolated dock.
-  emp         Filter a selected receptor/odorant pair to empirical pairs.
-  ago         Filter a selected receptor/odorant pair to known agonists.
-  top         Filter a selected receptor/odorant pair to its strongest agonist.
-              Pair filters apply when RECEPTOR is a specific ID or selector.
+  emp         Filter to empirically measured odorants for selected receptor.
+  ago         Filter all odorants to known agonists of selected receptor.
+  nonag       Filter all receptor/odorant pairs to known non-agonists.
+  top         Pair each receptor with its strongest agonist.
+              The emp, ago, nonag, and top options apply when RECEPTOR
+              is a specific ID or selector.
 
 Native crashes get one retry with a fresh random seed. Set AROMA_RANDOM_SEED
 to choose the first attempt's seed. Repeated crashes save replay commands
@@ -128,8 +130,8 @@ if re.match("([A-Y]+[0-9]{1,2}[.][0-9]{2},?)+", popt):
     resseek = popt.split(",")
     popt = "res"
 
-if oid and popt not in ("emp", "ago", "top"):
-    lopt = next((flag for flag in ("ago", "emp", "top") if flag in sys.argv[3:]), lopt)
+if oid and popt not in ("emp", "ago", "top", "nonag"):
+    lopt = next((flag for flag in ("ago", "emp", "top", "nonag") if flag in sys.argv[3:]), lopt)
 
 if len(sys.argv) > 3:
     for i in range(3, len(sys.argv)):
@@ -154,7 +156,7 @@ for rcpid in data.protutils.prots.keys():
                 rn = data.protutils.resno_from_bw(rcpid, aabw)
                 if not rn: match = False
             if not match: continue
-        elif popt != "*" and popt != "emp" and popt != "ago" and popt != "top":
+        elif popt != "*" and popt != "emp" and popt != "ago" and popt != "top" and popt != "nonag":
             if re.match("e[0-9]+", popt):
                 if not "expression" in data.protutils.prots[rcpid]: continue
                 minexpr = int(popt[1:])
@@ -180,6 +182,8 @@ for rcpid in data.protutils.prots.keys():
                 if pair is None: continue
             elif popt == "ago" or lopt == "ago":
                 if not isago: continue
+            elif popt == "nonag" or lopt == "nonag":
+                if isago: continue
             elif popt == "top" or lopt == "top":
                 if ligid != top_ligand: continue
             elif lopt == "jk":
