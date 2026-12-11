@@ -2,6 +2,7 @@
 #include <iomanip>
 #include <limits>
 #include "scoring.h"
+#include "pocket_occlusion.h"
 
 float init_total_binding_by_type[_INTER_TYPES_LIMIT];
 float fin_total_binding_by_type[_INTER_TYPES_LIMIT];
@@ -581,9 +582,38 @@ void DockResult::initialize(Protein* protein, Molecule* ligand, int sphres, Amin
     #if _dbg_pocket_DeltaG_solv
     cout << endl;
     #endif
-    ligand_pocket_wet_energy = ligand->solvent_free_energy(80, 0.316, false);
-    ligand_pocket_occlusion = ligand->occlusion((Molecule**)reaches_spheroid);
-    ligand_pocket_wet_energy *= 1.0 - fmin(1, ligand_pocket_occlusion);
+    std::vector<Sphere> ligand_surface, protein_surface;
+    for (i = 0; i < ligand->get_atom_count(); ++i)
+    {
+        Atom* atom = ligand->get_atom(i);
+        if (atom && !atom->vanished && atom->vdW_radius > 0)
+            ligand_surface.push_back(atom->get_sphere());
+    }
+    const Box bounds = pocket_occlusion_bounds(ligand_surface);
+    const int first_resno = protein->get_start_resno();
+    const int last_resno = protein->get_end_resno();
+    std::vector<bool> occlusion_residues(std::max(0, last_resno - first_resno + 1));
+    for (int resno = first_resno; resno <= last_resno; ++resno)
+    {
+        AminoAcid* residue = protein->get_residue(resno);
+        if (!residue) continue;
+        for (i = 0; i < residue->get_atom_count(); ++i)
+        {
+            Atom* atom = residue->get_atom(i);
+            if (!atom || atom->vanished || atom->vdW_radius <= 0) continue;
+            const Sphere sphere = atom->get_sphere();
+            if (!intersects_pocket_occlusion_bounds(sphere, bounds)) continue;
+            protein_surface.push_back(sphere);
+            occlusion_residues[resno - first_resno] = true;
+        }
+    }
+    const auto occlusion = measure_pocket_occlusion(ligand_surface, protein_surface);
+    ligand_pocket_occlusion = occlusion.score;
+    ligand_surface_exposed_fraction = occlusion.exposed_fraction;
+    ligand_surface_packing = occlusion.packing;
+    ligand_free_translation = occlusion.free_translation;
+    ligand_pocket_wet_energy = ligand->solvent_free_energy(80, 0.316, false)
+        * ligand_surface_exposed_fraction;
 
     char fmtbuff[256];      // OUT_PRECIS
     memset(fmtbuff, 0, 256*sizeof(char));
@@ -764,14 +794,13 @@ void DockResult::initialize(Protein* protein, Molecule* ligand, int sphres, Amin
         }
     }
 
-    int en = protein->get_end_resno();
     int resno;
-    for (resno = protein->get_start_resno(); resno <= en; resno++)
+    for (resno = first_resno; resno <= last_resno; resno++)
     {
         AminoAcid* laa = protein->get_residue(resno);
         if (!laa) continue;
         if (ligand->glued_to_mol() == laa) laa->been_flexed = true;
-        if (!laa->been_flexed && !laa->coordmtl && !laa->is_ic_res)
+        if (!occlusion_residues[resno - first_resno] && !laa->been_flexed && !laa->coordmtl && !laa->is_ic_res)
         {
             if (laa->distance_to(ligand) > 5) continue;
             for (k=0; reaches_spheroid[k]; k++)
@@ -1020,6 +1049,9 @@ _btyp_unassigned:
     output << "Total ignoring stability: " << dr.kJmol_raw*dr.energy_mult << endl;
     if (dr.do_output_colors) colorless();
     output << "Ligand pocket occlusion: " << dr.ligand_pocket_occlusion << endl;
+    output << "Ligand surface exposed fraction: " << dr.ligand_surface_exposed_fraction << endl;
+    output << "Ligand surface packing: " << dr.ligand_surface_packing << endl;
+    output << "Ligand free translation: " << dr.ligand_free_translation << " A" << endl;
     output << "Ligand solvation energy: " << dr.ligand_solvation_energy*dr.energy_mult << endl;
     output << "Ligand pocket solvation energy: " << dr.ligand_pocket_wet_energy*dr.energy_mult << endl;
     output << "Pocket hydration energy: " << dr.pocket_apo_hydration_energy*dr.energy_mult << endl;

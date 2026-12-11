@@ -7,7 +7,7 @@ TMP=tmp
 DIRS=$(OBJ) $(BIN) $(OUT) $(SDF) $(TMP)
 OBJS=$(OBJ)/misc.o $(OBJ)/point.o $(OBJ)/atom.o $(OBJ)/space.o $(OBJ)/intera.o $(OBJ)/molecule.o $(OBJ)/aminoacid.o \
 	$(OBJ)/protein.o $(OBJ)/moiety.o $(OBJ)/conj.o $(OBJ)/progress.o $(OBJ)/dock_worker.o
-DOBJ=$(OBJ)/dynamic.o $(OBJ)/reshape.o $(OBJ)/scoring.o $(OBJ)/search.o $(OBJ)/cavity.o $(OBJ)/soft.o $(OBJ)/appear.o
+DOBJ=$(OBJ)/dynamic.o $(OBJ)/reshape.o $(OBJ)/scoring.o $(OBJ)/search.o $(OBJ)/cavity.o $(OBJ)/soft.o $(OBJ)/appear.o $(OBJ)/pocket_occlusion.o
 TSTS=test/point_test test/atom_test test/molecule_test test/pi_stack_test test/mol_assem_test test/aniso_test test/amino_test \
 	  test/protein_test test/backbone_test test/bond_rotation_test test/moiety_test test/ameliorate_test \
 	  test/flexion_test test/histidine_test test/ring_test test/eclipsing_test test/mcoord_test test/vdw_vertex_test \
@@ -138,8 +138,11 @@ $(OBJ)/dynamic.o: src/classes/dynamic.h src/classes/dynamic.cpp $(OBJ)/protein.o
 $(OBJ)/moiety.o: src/classes/moiety.h src/classes/moiety.cpp $(OBJ)/molecule.o makefile
 	$(CPL) -c src/classes/moiety.cpp -o $(OBJ)/moiety.o $(CFLAGS)
 
-$(OBJ)/scoring.o: src/classes/scoring.h src/classes/scoring.cpp $(OBJ)/search.o makefile
+$(OBJ)/scoring.o: src/classes/scoring.h src/classes/scoring.cpp src/classes/pocket_occlusion.h $(OBJ)/search.o makefile
 	$(CPL) -c src/classes/scoring.cpp -o $(OBJ)/scoring.o $(CFLAGS)
+
+$(OBJ)/pocket_occlusion.o: src/classes/pocket_occlusion.cpp src/classes/pocket_occlusion.h $(OBJ)/point.o makefile
+	$(CPL) -c src/classes/pocket_occlusion.cpp -o $@ $(CFLAGS)
 
 $(OBJ)/progress.o: src/classes/progress.h src/classes/progress.cpp $(OBJ)/misc.o makefile
 	$(CPL) -c src/classes/progress.cpp -o $(OBJ)/progress.o $(CFLAGS)
@@ -237,8 +240,8 @@ test/schiff_test: src/test/schiff_test.cpp $(OBJS)
 test/moves_with_test: src/test/moves_with_test.cpp $(OBJS)
 	$(CPL) src/test/moves_with_test.cpp $(OBJS) -o test/moves_with_test $(CFLAGS)
 
-test/occlusion_test: src/test/occlusion_test.cpp $(OBJS)
-	$(CPL) src/test/occlusion_test.cpp $(OBJS) -o test/occlusion_test $(CFLAGS)
+test/occlusion_test: src/test/occlusion_test.cpp $(OBJ)/pocket_occlusion.o $(OBJ)/atom.o $(OBJ)/point.o $(OBJ)/misc.o makefile
+	$(CPL) $(filter-out makefile,$^) -o $@ $(CFLAGS)
 
 $(REGRESSION_TESTS): test/%: src/test/%.cpp $(OBJS) $(DOBJ) makefile
 	$(CPL) $< $(OBJS) $(DOBJ) -o $@ $(CFLAGS)

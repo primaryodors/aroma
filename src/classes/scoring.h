@@ -89,6 +89,9 @@ class DockResult
     float protclash = 0;
     float A100 = 0;
     float ligand_pocket_occlusion = 0;
+    float ligand_surface_exposed_fraction = 1;
+    float ligand_surface_packing = 0;
+    float ligand_free_translation = 0;
     float ligand_solvation_energy = 0;
     float ligand_pocket_wet_energy = 0;
     float pocket_apo_hydration_energy = 0;
