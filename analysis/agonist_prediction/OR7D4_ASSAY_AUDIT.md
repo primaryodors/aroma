@@ -14,3 +14,15 @@ The older ligand catalogue left both steroids' stereochemistry unspecified, and 
 python3 analysis/agonist_prediction/or7d4_assay_audit.py \
   --published /path/to/published.json --pairs data/pairs.json
 ```
+
+## Androstadienone docking recovery
+
+The [alternate active model](../../pdbs/OR7/OR7D4.active.androstadienone.pdb) rotates the Thr203 and Tyr278 side chains of the standalone model. The backbone, residue identities, and disulfides retain their original coordinates. The serialized geometry passes the receptor steric and covalent geometry audit.
+
+Starting both models from the same androstadienone conformer, the original rejected the sampled pose and the alternate accepted a pose at −4.40 kcal/mol. A rerun with the supplied repository configuration produced a pose at −5.36 kcal/mol. Both accepted poses preserve the ligand stereochemistry and bridge TM3, TM5, and TM6 to TM7 at a 4.5 Å contact cutoff. This was a targeted recovery using a known agonist and a guided starting position. Use the alternate with the supplied configuration from the repository root.
+
+```sh
+mkdir -p tmp
+AROMA_RANDOM_SEED=61573 nice -n 10 bin/aromadock \
+  analysis/agonist_prediction/dock_recovery/or7d4_androstadienone.config --ns
+```
