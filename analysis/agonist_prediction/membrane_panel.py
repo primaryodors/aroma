@@ -10,7 +10,7 @@ from pathlib import Path
 from rdkit import Chem, DataStructs
 from rdkit.Chem import rdFingerprintGenerator
 
-from md_docking import dock_pose
+from md_docking import dock_pose, receptor_options
 from md_geometry import OUTPUT, atoms, load_receptors, pdb_model, protutils, write_text
 from or3a1_bridges import analyze, regions, summarize
 from or3a1_md import BODY_TEMPERATURE_K, MOUNT, TOOLS, prepare, stages
@@ -112,16 +112,13 @@ def select_panel(root, count):
     return panel
 
 
-def run_dock(entry, role, output):
+def run_dock(entry, role, root, output):
     receptor, model = entry['receptor'], Path(entry['model'])
     print(f'{receptor} {role}: docking', flush=True)
     directory = output / receptor
     row = entry[role]
-    cavity = model.with_suffix('.cvty')
-    options = ['CEN RES 3.36 5.46 6.50 7.41', 'SIZE 7.0 8.0 7.0', 'POSE 3', 'SOFT 1.0 2 3 4 5 6 7']
-    if cavity.is_file():
-        options.append(f'VCVTY {cavity}')
-    pose = dock_pose(model, Path(row['sdf']), directory / f'{role}.active', options)
+    options = receptor_options(root, receptor, model)
+    pose = dock_pose(model, Path(row['sdf']), directory / f'{role}.receptor-pocket', options)
     sequence = ''.join(protutils.prots[receptor]['sequence'].split())
     contacts = summarize(read_solute_frames(pose), regions(model), sequence)
     return pose, {cutoff: score({'contacts': contacts}, cutoff) for cutoff in ('4.0', '4.5', '5.0')}
@@ -191,7 +188,7 @@ def run_panel(panel, args):
     write_text(report_path, json.dumps(report, indent=2) + '\n')
     with ThreadPoolExecutor(max_workers=args.dock_workers) as docking, \
             ThreadPoolExecutor(max_workers=args.md_workers) as dynamics:
-        pending = {docking.submit(run_dock, entry, role, args.output): (entry, role)
+        pending = {docking.submit(run_dock, entry, role, args.root, args.output): (entry, role)
                    for entry in panel for role in ('agonist', 'control')}
         simulations = {}
         while pending or simulations:

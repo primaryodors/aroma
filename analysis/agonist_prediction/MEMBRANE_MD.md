@@ -22,6 +22,6 @@ OPENBLAS_NUM_THREADS=1 python3 analysis/agonist_prediction/membrane_panel.py \
   --output /path/to/panel-runs --receptors 24
 ```
 
-The driver alternates families and prioritizes documented antagonists, shared assay references, moderate to very strong agonists, and structurally similar comparators. It skips pairs with identical molecular connectivity. It stores the selected pairs in `panel.json` before docking. The results record per-pair failures and update as trajectories finish. Repeating the command with the same inputs reuses finished stages.
+The driver alternates families and prioritizes documented antagonists, shared assay references, moderate to very strong agonists, and structurally similar comparators. It skips pairs with identical molecular connectivity. It stores the selected pairs in `panel.json` before docking and uses the same receptor-specific pocket settings for both ligands. The results record per-pair failures and update as trajectories finish. Repeating the command with the same inputs reuses finished stages.
 
 Each ligand gets 5 ps of restrained constant-volume equilibration, 10 ps of restrained semi-isotropic pressure equilibration, and 10 ps of unrestrained dynamics. All three stages use a 310.15 K thermostat setpoint. A TM bridge requires two ligand heavy atoms within the cutoff of side chains on each helix and at least three distinct ligand atoms overall. The matched comparison counts receptors per metric. Each short trajectory measures pose and receptor geometry over its sampled window.
