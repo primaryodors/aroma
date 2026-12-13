@@ -50,7 +50,9 @@ def dock_ready(report, pose):
 def dock_pose(model, sdf, stem, options, iterations=(18, 50)):
     stem.parent.mkdir(parents=True, exist_ok=True)
     report, pose = Path(f'{stem}.dock'), Path(f'{stem}.model1.pdb')
-    if dock_ready(report, pose):
+    source_time = max(model.stat().st_mtime_ns, sdf.stat().st_mtime_ns)
+    if (dock_ready(report, pose)
+            and min(report.stat().st_mtime_ns, pose.stat().st_mtime_ns) >= source_time):
         return pose
     config = Path(f'{stem}.config')
     for count in iterations:

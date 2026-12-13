@@ -196,14 +196,33 @@ def write_environment(template, receptor_heavy, ligand_heavy, work):
 
 def prepare(condition, state, work, tools, membrane, root=MOUNT, receptor_id=RECEPTOR, source=None, sdf=None):
     work.mkdir(parents=True, exist_ok=True)
-    if (work / 'start.gro').is_file() and (work / 'topol.top').is_file():
-        setup = json.loads((work / 'setup.json').read_text()) if (work / 'setup.json').is_file() else {}
-        if condition == 'apo' or 'ligand_charge_roundoff_e' in setup:
-            return
+    prepared = (work / 'start.gro').is_file() and (work / 'topol.top').is_file()
+    if prepared and condition == 'apo':
+        return
     model = pdb_model(root, receptor_id, state)
     raw = model.read_bytes()
     receptor = atoms(raw)[0]
     origin, basis = membrane_frame(receptor, receptor_id)
+    ligand_heavy = np.empty((0, 3))
+    if condition != 'apo':
+        if source is None:
+            if receptor_id != RECEPTOR:
+                raise ValueError('Pass an explicit dock pose and ligand SDF')
+            ligand_name = LOCAL_DOCK_LIGANDS.get(condition, condition)
+            source = work.parent / 'poses' / f'{condition}.{state}.model1.pdb'
+            if not source.is_file():
+                source = root / 'out/OR3/OR3A1' / f'OR3A1~{ligand_name}.{state}.model1.pdb'
+            sdf = root / 'sdf' / f'{ligand_name}.sdf'
+        ligand, ligand_heavy = ligand_inputs(receptor, source, sdf, (origin, basis), receptor_id)
+        if prepared and (work / 'setup.json').is_file():
+            setup = json.loads((work / 'setup.json').read_text())
+            if 'ligand_charge_roundoff_e' in setup:
+                cached = Chem.SDMolSupplier(str(work / 'ligand.sdf'), removeHs=False)[0]
+                if (cached is None or Chem.MolToSmiles(cached) != Chem.MolToSmiles(ligand)
+                        or not np.allclose(cached.GetConformer().GetPositions(),
+                                           ligand.GetConformer().GetPositions(), rtol=0, atol=0.001)):
+                    raise ValueError(f'Prepared ligand input differs from the current pose in {work}')
+                return
     candidates = []
     for line in raw.decode().splitlines():
         if line.startswith('ATOM  ') and line[76:78].strip() not in ('H', 'D'):
@@ -220,18 +239,9 @@ def prepare(condition, state, work, tools, membrane, root=MOUNT, receptor_id=REC
     (work / 'receptor.pdb').write_text('\n'.join(rows + ['TER', 'END', '']))
     heavy = np.array([p for _, p in candidates])
     program = tools / 'env/bin'
-    ligand_load, ligand_unit, ligand_heavy = '', '', np.empty((0, 3))
+    ligand_load, ligand_unit = '', ''
     residual = 0.0
     if condition != 'apo':
-        if source is None:
-            if receptor_id != RECEPTOR:
-                raise ValueError('Pass an explicit dock pose and ligand SDF')
-            ligand_name = LOCAL_DOCK_LIGANDS.get(condition, condition)
-            source = work.parent / 'poses' / f'{condition}.{state}.model1.pdb'
-            if not source.is_file():
-                source = root / 'out/OR3/OR3A1' / f'OR3A1~{ligand_name}.{state}.model1.pdb'
-            sdf = root / 'sdf' / f'{ligand_name}.sdf'
-        ligand, ligand_heavy = ligand_inputs(receptor, source, sdf, (origin, basis), receptor_id)
         with Chem.SDWriter(str(work / 'ligand.sdf')) as sequence_file:
             sequence_file.write(ligand)
         if not (work / 'ligand.mol2').is_file():
