@@ -12,7 +12,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 
 from md_geometry import OUTPUT, coords, pdb_model, write_text
-from or3a1_md import MOUNT
+from or3a1_md import MOUNT, coordinates_for_grompp
 from or3a1_trajectory import read_solute_frames
 
 
@@ -186,7 +186,8 @@ def interaction_energies(work, boundaries):
         mdp = (work / 'pilot.mdp').read_text()
         mdp = re.sub(r'^nst(calcenergy|energy)\s*=.*$', r'nst\1 = 1', mdp, flags=re.M)
         (path / 'rerun.mdp').write_text(mdp + '\nenergygrps = ' + ' '.join(groups) + '\n')
-        run_gmx(path, ['grompp', '-f', 'rerun.mdp', '-p', work / 'topol.top', '-c', work / 'npt.gro',
+        coordinates = coordinates_for_grompp(work / 'npt.gro')
+        run_gmx(path, ['grompp', '-f', 'rerun.mdp', '-p', work / 'topol.top', '-c', coordinates,
                        '-n', 'groups.ndx', '-o', 'rerun.tpr'])
         run_gmx(path, ['mdrun', '-s', 'rerun.tpr', '-rerun', work / 'pilot.xtc', '-deffnm', 'rerun',
                        '-ntmpi', '1', '-ntomp', '2', '-pin', 'off'])

@@ -308,6 +308,25 @@ def phase_finished(work, label, mdp):
     return bool(steps and int(steps[-1]) >= target)
 
 
+def coordinates_for_grompp(path):
+    """Shift an orthorhombic frame by box vectors for older GROMACS preprocessors."""
+    lines = path.read_text().splitlines()
+    lengths = np.array([float(value) for value in lines[-1].split()])
+    if lengths.size != 3 or np.any(lengths <= 0):
+        return path
+    rows = lines[2:-1]
+    points = np.array([[float(line[offset:offset + 8]) for offset in (20, 28, 36)] for line in rows])
+    minimum = points.min(axis=0)
+    shift = np.where(minimum < -lengths, np.ceil(-minimum / lengths) * lengths, 0)
+    if not shift.any():
+        return path
+    trajectory_input = path.with_name(f'{path.stem}-grompp.gro')
+    shifted = [line[:20] + ''.join(f'{value:8.3f}' for value in point) + line[44:]
+               for line, point in zip(rows, points + shift)]
+    write_text(trajectory_input, '\n'.join(lines[:2] + shifted + lines[-1:]) + '\n')
+    return trajectory_input
+
+
 def stages(work, ps, threads):
     # The topology puts protein first; restrain only its heavy atoms during equilibration.
     top = work / 'topol.top'
@@ -338,8 +357,9 @@ def stages(work, ps, threads):
             continue
         (work / f'{label}.mdp').write_text(mdp + NONBONDED)
         if not (work / f'{label}.tpr').is_file():
-            cmd = ['gmx', 'grompp', '-f', f'{label}.mdp', '-p', 'topol.top', '-c', coordinate,
-                   '-r', coordinate, '-po', f'{label}.resolved.mdp', '-o', f'{label}.tpr']
+            source = coordinates_for_grompp(work / coordinate).name
+            cmd = ['gmx', 'grompp', '-f', f'{label}.mdp', '-p', 'topol.top', '-c', source,
+                   '-r', source, '-po', f'{label}.resolved.mdp', '-o', f'{label}.tpr']
             if checkpoint:
                 cmd += ['-t', checkpoint]
             command(cmd, work, f'{label}.grompp.log')
