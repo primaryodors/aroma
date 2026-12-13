@@ -8650,7 +8650,7 @@
     "802c371a5b5b04831d3c6b05d2d31642":
     {
         "full_name": "androstadienone",
-        "smiles": "CC12CCC3C(C1CC=C2)CCC4=CC(=O)CCC34C",
+        "smiles": "C[C@@]12C=CC[C@H]1[C@@H]1CCC3=CC(=O)CC[C@]3(C)[C@H]1CC2",
         "aroma":
         {
             "http://www.thegoodscentscompany.com":
@@ -15275,7 +15275,7 @@
     "e7aee224c84de19b2df7f4ce711cd057":
     {
         "full_name": "androstenone",
-        "smiles": "CC12CCC3C(C1CC=C2)CCC4C3(CCC(=O)C4)C",
+        "smiles": "C[C@]12CCC(=O)C[C@@H]1CC[C@@H]1[C@@H]2CC[C@]2(C)C=CC[C@@H]12",
         "aroma":
         {
             "http://www.thegoodscentscompany.com":

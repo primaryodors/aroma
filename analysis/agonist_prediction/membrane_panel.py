@@ -30,23 +30,27 @@ def odorants(root):
     fingerprints = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048)
     for name, record in sorted(catalog.items()):
         stems = [alias.replace(' ', '_').casefold() for alias in (name, *record.get('aliases', []))]
-        sdf = next((sdf_paths[stem] for stem in stems if stem in sdf_paths), None)
-        if sdf is None:
+        reference = Chem.MolFromSmiles((record.get('smiles') or '').split('|', 1)[0])
+        if reference is None or not reference.GetNumAtoms():
             continue
-        try:
-            molecules = Chem.SDMolSupplier(str(sdf))
-        except OSError:
-            continue
-        molecule = molecules[0] if len(molecules) else None
-        if molecule is None or not 6 <= molecule.GetNumHeavyAtoms() <= 24:
-            continue
-        if Chem.GetFormalCharge(molecule) or len(Chem.GetMolFrags(molecule)) > 1:
-            continue
-        reference = Chem.MolFromSmiles(record.get('smiles') or '')
-        connectivity = Chem.MolToSmiles(molecule, isomericSmiles=False)
-        if not reference or connectivity != Chem.MolToSmiles(reference, isomericSmiles=False):
-            continue
-        yield name, sdf, record['receptors'], connectivity, fingerprints.GetFingerprint(molecule)
+        connectivity = Chem.MolToSmiles(reference, isomericSmiles=False)
+        for stem in dict.fromkeys(stems):
+            sdf = sdf_paths.get(stem)
+            if sdf is None:
+                continue
+            try:
+                molecules = Chem.SDMolSupplier(str(sdf))
+            except OSError:
+                continue
+            molecule = molecules[0] if len(molecules) else None
+            if molecule is None or not 6 <= molecule.GetNumHeavyAtoms() <= 24:
+                continue
+            if Chem.GetFormalCharge(molecule) or len(Chem.GetMolFrags(molecule)) > 1:
+                continue
+            if (Chem.MolToSmiles(molecule, isomericSmiles=False) == connectivity
+                    and molecule.HasSubstructMatch(reference, useChirality=True)):
+                yield name, sdf, record['receptors'], connectivity, fingerprints.GetFingerprint(molecule)
+                break
 
 
 def ranked_pairs(root):

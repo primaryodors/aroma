@@ -100,6 +100,8 @@ def ligand_inputs(receptor, source, sdf, transform, receptor_id):
     if expected != actual:
         raise ValueError(f'Atom order differs between {source} and {sdf}')
     xyz = move(np.array([point(line) for _, line in records]), alignment)
+    if not np.isfinite(xyz).all():
+        raise ValueError(f'Nonfinite ligand coordinates in {source}')
     origin, basis = transform
     xyz = (xyz - origin) @ basis
     fallback = molecule.GetConformer()
@@ -110,9 +112,12 @@ def ligand_inputs(receptor, source, sdf, transform, receptor_id):
         new = np.linalg.norm(xyz[i] - xyz[j])
         if abs(old - new) > .35:
             raise ValueError(f'Unexpected bond length {new:.2f} Å for atoms {i+1}, {j+1} in {source}')
+    reference = Chem.Mol(molecule)
     for i, atom in enumerate(xyz):
         fallback.SetAtomPosition(i, atom)
     Chem.AssignStereochemistryFrom3D(molecule, replaceExistingTags=True)
+    if not molecule.HasSubstructMatch(reference, useChirality=True):
+        raise ValueError(f'Ligand stereochemistry differs between {source} and {sdf}')
     return molecule, xyz[np.array(actual) != 'H']
 
 

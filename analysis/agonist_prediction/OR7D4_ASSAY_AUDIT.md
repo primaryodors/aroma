@@ -8,6 +8,8 @@ The remaining two positive observations are acetophenone and galaxolide. Each is
 
 The curated OR7D4 evaluation has four positive records for two steroid compounds. All four landed in the same test fold, leaving no OR7D4 positives in its training folds, and the dock-free benchmark missed all four. The 52 unverified weak annotations contribute no positive labels to that evaluation. The difference between the raw export and the curated catalogue can be inspected without changing either file.
 
+The older ligand catalogue left both steroids' stereochemistry unspecified, and the generated SDFs had different stereocenters from the compounds in the assay. The current catalogue and SDFs encode 5α-androst-16-en-3-one and androsta-4,16-dien-3-one. The MD workflow checks assigned stereochemistry in the docked coordinates before parameterizing a ligand. [Androstenone structure](https://pubchem.ncbi.nlm.nih.gov/compound/6852393) · [Androstadienone structure](https://pubchem.ncbi.nlm.nih.gov/compound/92979)
+
 ```sh
 python3 analysis/agonist_prediction/or7d4_assay_audit.py \
   --published /path/to/published.json --pairs data/pairs.json

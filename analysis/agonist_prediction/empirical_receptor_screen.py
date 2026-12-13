@@ -228,6 +228,9 @@ def validate(output, boosted=False, selective=False):
     for i, fold in enumerate(outer):
         fold_ids[fold] = i + 1
     main = 'pocket_and_assay_neighbours'
+    chemistry = 'chemistry_and_assay_neighbours'
+    blend_members = (main, chemistry)
+    held_out_scores, inner_scores = {}, {}
     prefix = 'boosted_' if boosted else ''
     records = [{key: value for key, value in row.items() if key != 'features'} for row in rows]
     selective_report = {}
@@ -246,6 +249,7 @@ def validate(output, boosted=False, selective=False):
         local_decisions = np.zeros(len(y), dtype=bool)
         local_thresholds = np.zeros(len(y))
         trained_cutoffs = []
+        cv_scores = []
         for test in outer:
             test = np.array(test)
             train = np.setdiff1d(all_rows, test)
@@ -253,6 +257,8 @@ def validate(output, boosted=False, selective=False):
             for inner in group_folds(groups[train].tolist(), y[train]):
                 inner_train = np.setdiff1d(train, train[inner])
                 estimates[inner] = predict(inner_train, train[inner])
+            if name in blend_members:
+                cv_scores.append(estimates)
             threshold = decision_cutoff(estimates, y[train], strong[train])
             scores[test] = predict(train, test)
             decisions[test] = scores[test] >= threshold
@@ -263,6 +269,9 @@ def validate(output, boosted=False, selective=False):
                 local_thresholds[test] = [adjusted.get(receptors[i], threshold) for i in test]
                 local_decisions[test] = scores[test] >= local_thresholds[test]
                 trained_cutoffs.append(adjusted)
+        if name in blend_members:
+            held_out_scores[name] = scores
+            inner_scores[name] = cv_scores
         metrics[name] = {'sensitivity_priority': collect_stats(y, strong, scores, decisions),
                          'fixed_half': collect_stats(y, strong, scores, scores >= 0.5)}
         by_model[name] = {}
@@ -296,6 +305,27 @@ def validate(output, boosted=False, selective=False):
         for i, row in enumerate(records):
             row[f'{name}_call'] = bool(decisions[i])
         print(name, metrics[name]['sensitivity_priority'], flush=True)
+
+    blend = 'blended_pocket_and_chemistry'
+    blended = (held_out_scores[main] + held_out_scores[chemistry]) / 2
+    blend_cutoffs = np.empty(len(y))
+    for i, test in enumerate(outer):
+        train = np.setdiff1d(all_rows, test)
+        estimates = (inner_scores[main][i] + inner_scores[chemistry][i]) / 2
+        blend_cutoffs[test] = decision_cutoff(estimates, y[train], strong[train])
+    blend_calls = blended >= blend_cutoffs
+    metrics[blend] = {'sensitivity_priority': collect_stats(y, strong, blended, blend_calls),
+                      'fixed_half': collect_stats(y, strong, blended, blended >= .5)}
+    by_model[blend] = {}
+    for name in sorted(set(receptors)):
+        mask = receptors == name
+        by_model[blend][name] = collect_stats(y[mask], strong[mask], blended[mask], blend_calls[mask])
+    metrics[blend]['macro_balanced_accuracy'] = float(np.mean([
+        row['balanced_accuracy'] for row in by_model[blend].values() if row['balanced_accuracy'] is not None]))
+    for i, row in enumerate(records):
+        row.update({f'{blend}_score': float(blended[i]), f'{blend}_cutoff': float(blend_cutoffs[i]),
+                    f'{blend}_call': bool(blend_calls[i])})
+    print(blend, metrics[blend]['sensitivity_priority'], flush=True)
 
     for receptor, result in per_receptor.items():
         result['excluded'] = sum(row['receptor'] == receptor for row in data['excluded'])
